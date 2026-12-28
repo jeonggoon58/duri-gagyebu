@@ -189,3 +189,11 @@ textarea.sh1{height:110px;margin-top:10px}
 @media(max-width:340px){.mon{gap:2px;margin-left:-9px;margin-right:-9px;grid-auto-columns:calc((100% - 10px)/6)}}
 @media(max-width:374px){:is(.sh,.grp) .n:not(.ro){min-width:6.6rem}:is(.sh,.grp) .n:not(.ro),:is(.sh,.grp) .n input{padding-left:8px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+/* 지출인지 저축인지 고르는 줄 */
+.kn{position:relative}button.kn::after{content:"";position:absolute;inset:-2px 0 -8px}
+.grp .row{flex-wrap:wrap;gap:0 8px}.grp .row:has(.kn){padding-bottom:0}.kn{flex:0 0 100%;min-height:34px;margin-top:-3px;display:flex;align-items:center;gap:6px;text-align:left;color:var(--sub);font-size:.8235rem;font-weight:600}.row small.kn{margin:-3px 0 0}.kn.on{color:var(--ac)}.kn .cv{width:8px;height:12px;flex:none;transform:rotate(90deg)}
+.kept h2{display:flex;justify-content:space-between;align-items:center;min-height:54px}.kept h2 b{color:var(--ac)}.kept .row{min-height:44px}.kept{padding-bottom:8px}
+#kw .why{margin:12px 2px 4px}#kw[data-t=out]>.fd,#kw[data-t=save]>.fd:has(#ka,#ki){display:none}#kr:empty{display:none}
+[data-view=home] .mon span{height:52px}[data-view=home] .mon i{height:calc(var(--h)*48px)}
+.mon>*{align-self:start}
+.kk .seg{display:flex;width:100%}.kk .seg button{flex:1 1 auto}

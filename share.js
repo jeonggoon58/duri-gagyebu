@@ -27,12 +27,12 @@ function list(b,l,r,k){const id=ID[k],map=a=>new Map(a.map(i=>[id(i),i])),X=map(
  q.map(id).forEach((i,n,a)=>{if(!out.has(i)||ks.includes(i))return;let w=n-1;while(w>=0&&!ks.includes(a[w]))w--;ks.splice(w<0?0:ks.indexOf(a[w])+1,0,i)});
  if(k=='months')ks.sort((a,b)=>a-b);return ks.map(i=>out.get(i))}
 /* 따로 합치면 어긋나는 것 바로잡기: 한쪽이 지운 통장에 다른 쪽이 저축을 적었으면 통장을 되살리고, 구독이 두 사람 정리에 다 들어갔으면 한쪽만 남겨요 */
-function mend(d,b,l,r){d=JSON.parse(JSON.stringify(d));const sv=(o,id)=>o.months.flatMap(m=>W.flatMap(w=>m[w].items.filter(i=>i.k=='save'&&i.id==id).map(i=>m.y*12+m.m+w+i.u)));
+function mend(d,b,l,r){d=JSON.parse(JSON.stringify(d));const sv=(o,id)=>o.months.flatMap(m=>W.flatMap(w=>m[w].items.filter(i=>i.to==id).map(i=>m.y*12+m.m+w+i.u)));
  for(const a of b.acc)if(!d.acc.some(x=>x.id==a.id)){const z=sv(l.acc.some(x=>x.id==a.id)?r:l,a.id);if(sv(d,a.id).some(i=>!z.includes(i)))d.acc.push(a)}
  for(const m of d.months)for(const s of d.subs){const at=w=>m[w].items.find(i=>i.sid==s.id),o=s.w=='j'?'e':'j';if(!at('j')||!at('e'))continue;const x=!m[o].done?o:!m[s.w].done?s.w:'';if(!x)continue;m[x].items=m[x].items.filter(i=>i.sid!=s.id);if(x==o&&!m[s.w].done)at(s.w).a=s.a}
  return d}
 /* 이 폰에만 새 달이 열려 있으면 견줄 내용에도 새 달을 열어요. 저마다 자기 지난달로 만들어야, 먼저 연 폰의 옛 내용이 새 달에 남지 않아요 */
-const grow=d=>{const t=ID.months,z=t(M.at(-1));d=JSON.parse(JSON.stringify(d));for(let p;t(p=d.months.at(-1))<z;){p.subs=past(p,d.subs);d.months.push({y:Math.floor(t(p)/12),m:t(p)%12+1,j:carry(p.j,'j',d.subs,d.acc),e:carry(p.e,'e',d.subs,d.acc)})}return d};
+const grow=d=>{const t=ID.months,z=t(M.at(-1));d=JSON.parse(JSON.stringify(d));for(let p;t(p=d.months.at(-1))<z;){p.subs=past(p,d.subs);p.box={...d.box};p.acc=snap(d.acc);d.months.push({y:Math.floor(t(p)/12),m:t(p)%12+1,j:carry(p.j,'j',d.subs,d.acc),e:carry(p.e,'e',d.subs,d.acc)})}return d};
 /* 함께 쓰는 내용. 폰마다 다른 것(쓰는 사람, 숨김, 백업한 날, 구독 계정의 아이디와 비밀번호)은 빼요. 추가 입출금은 달을 옮겨 다녀서 따로 모아요 */
 function shared(){ids();const d=JSON.parse(JSON.stringify({v:1,name:N,box:BOX,payday:P.pay,months:M,acc:AC,subs:SUBS,bill:BILL,ord:ORD}));d.ext=[];for(const s of d.subs){delete s.uid;delete s.pw}for(const m of d.months){for(const i of m.ext)d.ext.push({...i,mo:m.y*12+m.m});delete m.ext}return d}
 const lower=d=>{const o=JSON.parse(JSON.stringify(d)),t=m=>m.y*12+m.m;for(const m of o.months)m.ext=[];for(const{mo,...i}of o.ext||[])(o.months.find(m=>t(m)==mo)||o.months.at(-1)).ext.push(i);delete o.ext;return o};
@@ -49,7 +49,7 @@ const TE=new TextEncoder,AD=TE.encode('duri-gagyebu/1'),b64=u=>{let r='';for(con
 async function derive(w,s,i){return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(s),iterations:i},await crypto.subtle.importKey('raw',TE.encode(w.normalize('NFKC').trim()),'PBKDF2',false,['deriveBits']),256))}
 const aes=k=>crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['encrypt','decrypt']);
 async function seal(o,k){const iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AD},await aes(k),TE.encode(JSON.stringify(o)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u)}
-async function unseal(c,k){let o;try{const u=un(c);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:AD},await aes(k),u.slice(12))))}catch{throw'key'}if(o.v>1)throw'new';return o}
+async function unseal(c,k){let o;try{const u=un(c);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:AD},await aes(k),u.slice(12))))}catch{throw'key'}if(o.v>2)throw'new';if(o.d)up(o.d);return o}
 
 /* ── 보관함과 주고받기 ── */
 async function call(u,o={}){const a=new AbortController,t=setTimeout(()=>a.abort(),20000);try{const r=await fetch(u,{...o,signal:a.signal,cache:'no-store'});let j=null;try{j=await r.json()}catch{}return{s:r.status,j,e:j?.error?.status||'',m:String(j?.error?.message||'')}}catch{throw'net'}finally{clearTimeout(t)}}
@@ -65,7 +65,7 @@ async function box(c,q,o={},n=0){const r=await call(`https://firestore.googleapi
  if(r.s==401){if(n)throw'login';tok='';return box(c,q,o,1)}if(r.s==403)throw'deny';if(busyErr(r))throw'net';return r}
 async function get(c,q=''){const r=await box(c,q);if(r.s==404)return null;if(r.s!=200||!r.j?.updateTime)throw'code';const f=r.j.fields||{};return{t:r.j.updateTime,c:f.c?.bytesValue,s:f.s?.bytesValue,i:+f.i?.integerValue}}
 /* 내가 본 뒤에 다른 폰이 고쳤으면 쓰지 않고 ''을 돌려줘요 */
-async function write(c,d,t,w){const x=await seal({v:1,by:P.me,d,w},c.key);if(x.length>1e6)throw'big';const body=JSON.stringify({fields:{c:{bytesValue:x},s:{bytesValue:c.s},i:{integerValue:String(c.i)},v:{integerValue:'1'}}});
+async function write(c,d,t,w){const x=await seal({v:2,by:P.me,d,w},c.key);if(x.length>1e6)throw'big';const body=JSON.stringify({fields:{c:{bytesValue:x},s:{bytesValue:c.s},i:{integerValue:String(c.i)},v:{integerValue:'1'}}});
  const r=await box(c,'?currentDocument.'+(t?'updateTime='+encodeURIComponent(t):'exists=false'),{method:'PATCH',body,keepalive:body.length<60000});
  if(r.s==200&&r.j?.updateTime)return r.j.updateTime;if(r.s==409||r.s==404&&t||/FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(r.e))return'';throw'code'}
 
@@ -145,6 +145,6 @@ async function save(k){const b=$('.ok',dlg),t0=b.textContent,here=()=>b.isConnec
  }catch(e){if(here())warn(SAY[e]||SAY.code)}
  finally{if(here()&&b.isConnected){b.disabled=false;b.textContent=t0}}}
 async function click(k){if(k=='code'&&C)toast(await clip(code(C))?'연결 코드를 복사했어요. 상대에게 보내 주세요':'복사하지 못했어요')}
-function start(){if(off)return;Object.assign(SH,SHEETS);if(C)sync();setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
+function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync();setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
  addEventListener('online',()=>kick(0));document.addEventListener('visibilitychange',()=>{if(!C)return;if(!document.hidden)sync();else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
 return{kick,notice,card,save,click,start,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{can,merge,mend,shared,lower,sync,derive,seal,unseal,code,parse,get C(){return C},get B(){return B},get err(){return err}}}})();
