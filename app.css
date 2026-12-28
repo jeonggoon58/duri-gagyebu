@@ -102,7 +102,7 @@ nav [aria-current],nav [aria-current] svg{color:var(--ink)}
 
 /* 아래에서 올라오는 창 */
 .sh{outline:0}
-dialog{border:0;padding:0;margin:auto auto var(--kb);width:100%;max-width:430px;max-height:calc(86dvh - var(--kb));color:var(--ink);background:var(--sheet);border-radius:28px 28px 0 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;transition:transform .2s}
+dialog{scroll-padding-bottom:calc(var(--sb) + 90px);border:0;padding:0;margin:auto auto var(--kb);width:100%;max-width:430px;max-height:calc(86dvh - var(--kb));color:var(--ink);background:var(--sheet);border-radius:28px 28px 0 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;transition:transform .2s}
 dialog::-webkit-scrollbar{display:none}dialog::backdrop{background:rgb(0 0 0/.66)}
 dialog[open]{animation:up .32s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(40%);opacity:0}}
 .sh{padding:12px 20px calc(var(--sb) + 4px);--card:var(--sheet)}
