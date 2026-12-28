@@ -146,7 +146,10 @@ textarea{display:block;width:100%;height:220px;font:inherit;font-size:max(16px,.
 @keyframes bye{to{opacity:0;visibility:hidden}}@keyframes pop{from{opacity:0;transform:scale(.8)}}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
 /* 숨기기 · 설정 · 달 넘기기 */
-.tools{display:flex;margin-right:-4px}.tools button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink2)}.ey{width:25px;height:25px}.tools [aria-pressed=true]{color:var(--ac)}
+.tools{display:flex;margin-right:-4px}.tools button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink2)}.ey{width:25px;height:25px}.logo{white-space:nowrap}.tools button{flex:none}.top{container-type:inline-size}@container (max-width:15.5rem){.hd span{display:none}}
+.tools .hd{width:auto;display:flex;align-items:center;gap:7px;padding:0 6px 0 10px;font-size:.8235rem;font-weight:600;white-space:nowrap}
+.hd i{position:relative;height:30px;line-height:30px;border-radius:99px;padding:0 11px 0 33px;background:var(--seg);color:#fff;font-weight:700;transition:background .2s}.hd i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s,background .2s}
+.hd[aria-checked=true] i{padding:0 33px 0 11px;background:var(--tint);color:var(--ac)}.hd[aria-checked=true] i::after{left:calc(100% - 27px);background:var(--ac)}
 .pick{margin-right:0}.top.st{justify-content:flex-start;gap:2px;padding-left:14px}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin:-12px -10px 10px}.mnav b{font-size:1rem;font-weight:700}.mnav button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink2)}.mnav svg{width:9px;height:18px}.mnav button:disabled{color:var(--mute);opacity:.45}
 .hero h1.neg{color:var(--red)}
@@ -154,7 +157,7 @@ textarea{display:block;width:100%;height:220px;font:inherit;font-size:max(16px,.
 .rowx{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;font-size:.9412rem;font-weight:500;color:var(--ink2)}.rowx small{display:block;font-size:.8235rem;line-height:1.1765rem;color:var(--sub)}.rowx .seg{flex:none}
 .sw i{flex:none;position:relative;width:50px;height:30px;border-radius:99px;background:var(--seg);transition:background .18s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s}
 .sw[aria-checked=true] i{background:var(--fill)}.sw[aria-checked=true] i::after{transform:translateX(20px)}
-.more button>.cv:first-child{margin-left:auto}.lb{display:flex;justify-content:space-between;align-items:center}.lb .tx{margin:-12px -10px;color:var(--ac)}
+.more button>.cv:first-child{margin-left:auto}
 .more b.sm{font-size:.8235rem;font-weight:600!important;color:var(--sub)}
 .page>.cap{text-align:center}
 
@@ -174,6 +177,11 @@ select{font:inherit;font-size:max(16px,.9412rem);font-weight:700;color:var(--ink
 .sh .cap{padding:0;margin-top:10px}.wide.gy{background:var(--soft);border-radius:14px;color:var(--ink2);font-weight:700}.fl{position:relative;cursor:pointer}.fl:focus-within{outline:2px solid var(--ac);outline-offset:2px}
 textarea.sh1{height:110px;margin-top:10px}
 .yes{color:var(--ac)!important}
+
+/* 손잡이를 끌어서 순서 바꾸기 */
+.ol{position:relative}.grip{flex:none;width:44px;height:48px;margin:0 -8px 0 -14px;display:grid;place-items:center;color:var(--sub);cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.grip:active{opacity:1;color:var(--ink)}.gp{width:22px;height:22px}
+.ol .drag{position:relative;z-index:2;background:#2a2c31;border-radius:10px;box-shadow:0 0 0 8px #2a2c31,0 12px 30px 4px rgb(0 0 0/.6)}.two{z-index:3}
+.o .ol .row{min-height:56px;gap:12px}.o .ol .row>span:last-child{flex:1;color:var(--ink);font-weight:600}
 
 /* 화면을 찍을 때만 보이는 아이폰 윗줄 */
 .bar{display:none}.frame .bar{display:flex;position:fixed;inset:0 0 auto;height:54px;padding:8px 32px 0;align-items:center;justify-content:space-between;font:600 16px/1 "SUITE Variable",sans-serif;z-index:8;pointer-events:none}
