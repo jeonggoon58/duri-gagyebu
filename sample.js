@@ -1,6 +1,6 @@
 /* 화면을 보여 주려고 지어낸 예시예요. 실제 사람이나 금액이 아니에요. */
 (()=>{const I=(k,s)=>s.split('/').map(x=>{const[n,a,id,d]=x.split('|');return{n,a:+a,k,id:id||'',d:d||''}});
-window.DATA={name:{j:'지훈',e:'수아'},box:{j:'park',e:'own'},payday:25,note:'이름과 금액은 모두 예시예요',
+window.DATA={name:{j:'지훈',e:'수아'},box:{j:'park',e:'own'},payday:25,demo:true,
  months:[{y:2026,m:12,
   j:{sal:3100000,done:false,items:[
    ...I('half','대출 상환|480000|loan/전세 이자|145000|rent/관리비|85000|mng/생활비|280000|live'),
@@ -16,5 +16,5 @@ window.DATA={name:{j:'지훈',e:'수아'},box:{j:'park',e:'own'},payday:25,note:
    ...I('once','미용실|38500/생일 선물|42000/주방용품|23800')]}}],
  /* b = 12월 정리 전 잔액 */
  acc:[{id:'dep',n:'전세보증금',b:60000000,ic:'home'},{id:'park',n:'파킹통장',b:6500000,ic:'coin'},{id:'cy',n:'주택청약',b:3600000,ic:'apt'},{id:'stk',n:'주식',b:2400000,ic:'chart'},{id:'trip',n:'여행통장',b:1200000,ic:'plane'},{id:'own',n:'수아 통장',b:350000,ic:'card'}],
- subs:[{n:'구독료 묶음',a:21500,w:'j',i:'구독료'},{n:'유튜브',a:14900,w:'e'},{n:'마트 월회비',a:4900,w:'e'},{n:'클라우드 구독',a:3300,w:'e'}]};
+ subs:[{n:'구독료 묶음',a:21500,w:'j',i:'구독료',day:12},{n:'유튜브',a:14900,w:'e',day:5},{n:'마트 월회비',a:4900,w:'e',day:20},{n:'클라우드 구독',a:3300,w:'e'}]};
 })();
