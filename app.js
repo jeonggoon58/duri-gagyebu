@@ -176,7 +176,7 @@ bill(){const m=M[S.mi],l=billsOf(m),t=sum(l,i=>i.a),off=W.filter(w=>!m[w].done),
  for(const i of l)(g[i.n]??={n:i.n,a:0,w:new Set}).a+=i.a,g[i.n].w.add(i.w);
  const bars=strip(x=>done(x).length?sum(billsOf(x),i=>i.a):null,'공과금');
  return`<div class="page"><div class="top"><span class="ttl">공과금</span><button class="tx pick" data-sheet="bi">항목 고르기</button></div>
- <section class="card hero">${mnav()}<p>이달의 공과금</p><h1>${off.length==2?'정리 전이에요':wo(t)}</h1><p>${off.length==2?'월급을 정리하면 저절로 채워져요':off.length?`${esc(N[off[0]])} 월급은 아직 빠져 있어요`:df==null?'월급 정리에서 저절로 가져왔어요':Math.abs(df)<1000?'지난달과 비슷해요':`지난달보다 ${wo(Math.abs(df))} ${df>0?'더':'덜'} 나왔어요`}</p>${bars}${off.length==2?goPay(P.me,S.mi,`${m.m}월 월급 정리하기`):''}</section>
+ <section class="card hero">${mnav()}<p>이달의 공과금</p><h1>${off.length==2?'정리 전이에요':wo(t)}</h1>${off.length||df!=null?`<p>${off.length==2?'월급을 정리하면 저절로 채워져요':off.length?`${esc(N[off[0]])} 월급은 아직 빠져 있어요`:Math.abs(df)<1000?'지난달과 비슷해요':`지난달보다 ${wo(Math.abs(df))} ${df>0?'더':'덜'} 나왔어요`}</p>`:''}${bars}${off.length==2?goPay(P.me,S.mi,`${m.m}월 월급 정리하기`):''}</section>
  ${off.length==2?'':`<section class="card"><h2>항목별${Object.keys(g).length>1?mvb('bill'):''}</h2>${ordered('bill',Object.values(g),x=>x.n).map(x=>{const p=same?sum(pl.filter(i=>i.n==x.n),i=>i.a):0,d=p?x.a-p:0;return`<button class="li" data-sheet="b:${esc(x.n)}">${tile(bIc(x.n))}<span><b>${wo(x.a)}</b><small>${esc(x.n)}${x.w.size>1?' · 둘이 합쳐서':''}</small></span>${d?`<em class="dn">${d>0?'+':''}${won(d)}원</em>`:CV}</button>`}).join('')||'<p class="why">이달에 적은 공과금이 없어요</p>'}</section>`}</div>`},
 
 subs(){const now=S.mi==L,l=ordered('subs',subsOf(S.mi).map((s,x)=>({...s,x:now?x:SUBS.findIndex(y=>y.id==s.id)})),s=>s.id),t=sum(l,s=>s.a);
