@@ -40,7 +40,7 @@ function shared(){ids();const d=JSON.parse(JSON.stringify({v:1,name:N,box:BOX,pa
 const lower=d=>{const o=JSON.parse(JSON.stringify(d)),t=m=>m.y*12+m.m;for(const m of o.months)m.ext=[];for(const{mo,...i}of o.ext||[])(o.months.find(m=>t(m)==mo)||o.months.at(-1)).ext.push(i);delete o.ext;return o};
 /* KP: 상대가 구독을 지웠다가 되돌려도 이 폰의 계정이 남게 기억해 둬요 */
 const KP=new Map;
-function apply(d,first){const{y,m}=M[S.mi],o=norm({...lower(d),me:P.me,hide:P.hide,bk:P.bk,demo:false,open:P.open});
+function apply(d,first){const{y,m}=M[S.mi],o=norm({...lower(d),me:P.me,hide:P.hide,bk:P.bk,said:P.said,demo:false,open:P.open});
  /* 구독 계정은 이 폰에 적은 것을 그대로 둬요 */
  if(first)KP.clear();if(!P.demo&&!S.lost){for(const z of SUBS)KP.set(z.id,z);for(const s of o.subs){const z=KP.get(s.id);if(first&&z?.n!=s.n)continue;if(z?.uid)s.uid=z.uid;if(z?.pw)s.pw=z.pw}}
  put(o);
@@ -82,7 +82,7 @@ let ringing=false,due=null;
 const ask=async(c,p,o)=>{const r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:await cred(c)},body:JSON.stringify({id:c.id,who:P.me,...o}),keepalive:true});if(r.s!=200||!r.j)throw'net';return r.j};
 const ymOf=d=>{const m=d.months.at(-1);return m.y+'-'+m.m};
 /* 보관함과 똑같을 때만, 이달 정리를 마쳤는지와 그 내용이 언제 것인지 */
-const where=()=>{const l=shared(),m=l.months.at(-1);return!err&&ok&&B?.t&&eq(l,B.d)?{ym:ymOf(l),j:!!m.j.done,e:!!m.e.done,d:l.payday||25,t:Date.parse(B.t.slice(0,19)+'Z')||0}:undefined};
+const where=()=>{const l=shared(),m=l.months.at(-1),z=w=>!!m[w].done||w==P.me&&P.said==w+ymOf(l);return!err&&ok&&B?.t&&eq(l,B.d)?{ym:ymOf(l),j:z('j'),e:z('e'),d:l.payday||25,t:Date.parse(B.t.slice(0,19)+'Z')||0}:undefined};
 /* 이 폰에서 무엇을 고쳤는지 (s 월급, i 지출, x 추가 입출금, c 자산, b 구독). 순서나 숨김만 바꾼 건 알리지 않아요. set: 이달 정리를 마쳤거나 비운 사람 */
 function what(p,l){p=grow(p);const add=new Set,fix=new Set,ms=new Set,set={},sig=[];let fin=0,wipe=0;
  const cmp=(k,x,y,id,ks,ok=()=>1)=>{const X=new Map((x||[]).filter(ok).map(i=>[id(i),i]));let n=0;for(const i of(y||[]).filter(ok)){const o=X.get(id(i));X.delete(id(i));if(o&&ks.every(z=>eq(o[z]??'',i[z]??'')))continue;(o?fix:add).add(k);n=1;sig.push([k,id(i),ks.map(z=>i[z]??'')])}for(const z of X.keys()){fix.add(k);n=1;sig.push([k,z])}return n};
@@ -98,6 +98,7 @@ async function ring(c,hi){const reg=await navigator.serviceWorker.register('sw.j
  let s=await pm.getSubscription();const o=s?.options?.applicationServerKey;if(s&&o&&b64(o)!=b64(K)){await s.unsubscribe();s=null}s||=await pm.subscribe({userVisibleOnly:true,applicationServerKey:K});
  return ask(c,'/on',{sub:s.toJSON(),st:where(),hi})}
 const belled=()=>!!C?.n&&Notification.permission=='granted';
+let owe=0;const said=()=>{if(!bells||!belled()||P.said[0]!=P.me)return;owe=1;ask(C,'/say',{name:N[P.me],ym:P.said.slice(1),set:{[P.me]:true}}).then(()=>owe=0).catch(()=>{})};
 /* 알림 끄기: 보내는 곳에서 이 폰을 지우고, 폰에서도 꺼요 */
 function hush(c){ask(c,'/off').catch(()=>{});navigator.serviceWorker.getRegistration().then(r=>r?.pushManager.getSubscription()).then(s=>s?.unsubscribe()).catch(()=>{})}
 async function bell(){if(ringing)return;const c=C;if(belled()){delete c.n;keep(CK,c);hush(c);draw(1);return toast('알림을 껐어요')}
@@ -208,5 +209,5 @@ const save=k=>{if(k=='lkx'){cut();done('연결을 끊었어요')}};
 const CLICK={bell:()=>C&&bell(),share,new:b=>share(b,1),send,next,enter,in(){F={in:1};go('start')},make(){F={st:'make',n:newCode()};draw()},name(){F.st='name';draw()},back(){if(pend)return;if(!F.st||F.st=='code'){F={};return go('set')}F=F.st=='name'&&!F.o?{...F,st:'make'}:{in:1,n:F.st=='make'?'':F.n};draw()}};
 const click=(k,b)=>CLICK[k]?.(b);
 function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync().then(()=>bells&&belled()&&ring(C)).catch(()=>{});setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
- addEventListener('online',()=>kick(0));document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden)sync();else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
-return{kick,notice,card,view,page,save,click,start,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();
+ addEventListener('online',()=>{kick(0);if(owe)said()});document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden){sync();if(owe)said()}else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
+return{kick,notice,card,view,page,save,click,start,said,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();
