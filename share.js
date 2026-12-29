@@ -71,6 +71,34 @@ async function write(c,d,t,w){const x=await seal({v:3,by:P.me,d,w},c.key);if(x.l
  const r=await box(c,'?currentDocument.'+(t?'updateTime='+encodeURIComponent(t):'exists=false'),{method:'PATCH',body,keepalive:body.length<60000});
  if(r.s==200&&r.j?.updateTime)return r.j.updateTime;if(r.s==409||r.s==404&&t||/FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(r.e))return'';throw'code'}
 
+/* ── 알림 ── 보내는 곳에는 누가 몇 월의 무엇을 고쳤는지와 정리를 마쳤는지만 알려요. 금액과 항목 이름은 보내지 않아요 */
+const PU='https://duri-alarm.jeonggoon58.workers.dev',bells='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+let ringing=false,due=null;
+const ask=async(c,p,o)=>{const r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token(c)},body:JSON.stringify({id:c.id,who:P.me,...o}),keepalive:true});if(r.s!=200||!r.j)throw'net';return r.j};
+const ymOf=d=>{const m=d.months.at(-1);return m.y+'-'+m.m};
+/* 보관함과 똑같을 때만, 이달 정리를 마쳤는지와 그 내용이 언제 것인지 */
+const where=()=>{const l=shared(),m=l.months.at(-1);return!err&&ok&&B?.t&&eq(l,B.d)?{ym:ymOf(l),j:!!m.j.done,e:!!m.e.done,d:l.payday||25,t:Date.parse(B.t.slice(0,19)+'Z')||0}:undefined};
+/* 이 폰에서 무엇을 고쳤는지 (s 월급, i 지출, x 추가 입출금, c 자산, b 구독). 순서나 숨김만 바꾼 건 알리지 않아요. set: 이달 정리를 마쳤거나 비운 사람 */
+function what(p,l){p=grow(p);const add=new Set,fix=new Set,ms=new Set,set={},sig=[];let fin=0,wipe=0;
+ const cmp=(k,x,y,id,ks,ok=()=>1)=>{const X=new Map((x||[]).filter(ok).map(i=>[id(i),i]));let n=0;for(const i of(y||[]).filter(ok)){const o=X.get(id(i));X.delete(id(i));if(o&&ks.every(z=>eq(o[z]??'',i[z]??'')))continue;(o?fix:add).add(k);n=1;sig.push([k,id(i),ks.map(z=>i[z]??'')])}for(const z of X.keys()){fix.add(k);n=1;sig.push([k,z])}return n};
+ for(const m of l.months){const q=p.months.find(o=>ID.months(o)==ID.months(m));if(q)for(const w of W){const x=q[w],y=m[w];let n=cmp('i',x.items,y.items,ID.items,['n','a','to','int'],i=>i.n||i.a);if((x.sal||0)!=(y.sal||0)){fix.add('s');n=1;sig.push([w,y.sal])}if(!x.done!=!y.done){if(y.done)n=fin=1;if(m==l.months.at(-1))set[w]=!!y.done;sig.push([w,!!y.done])}if(!x.hold&&y.hold)wipe=1;if(n)ms.add(m.m)}}
+ cmp('x',p.ext,l.ext,ID.ext,['n','a','d','ac','w','in']);
+ /* 비우기는 자산 금액의 적는 방식만 바꾸고, 사람 이름을 고치면 통장 이름도 따라 바뀌어요 */
+ cmp('c',p.acc,l.acc,ID.acc,[...eq(p.name,l.name)?['n']:[],...wipe?[]:['b']]);cmp('b',p.subs,l.subs,ID.subs,['n','a']);
+ return{add:[...add],fix:[...fix],fin,set,m:ms.size>1?-1:[...ms][0]||0,sig}}
+/* 보관함에 들어간 뒤에 알려요. 앱을 나가는 중이면 답을 기다릴 수 없어서 바로 알리고, 다시 보낼 때 또 알리지 않게 표시해 둬요 */
+function tell(c,p,l,early){try{const{sig,...f}=what(p,l);if(!sig.length)return;const z=str(sig);let h=0;for(let i=0;i<z.length;i++)h=Math.imul(h,31)+z.charCodeAt(i)|0;h=String(h)+z.length;
+  const again=c.told==h;if(early)c.told=h;else delete c.told;if(c==C)keep(CK,c);if(!again)ask(c,'/say',{...f,name:N[P.me],ym:ymOf(l)}).catch(()=>{})}catch{}}
+async function ring(c,hi){const reg=await navigator.serviceWorker.register('sw.js'),{key}=await ask(c,'/key'),K=un(key.replace(/-/g,'+').replace(/_/g,'/')),pm=reg.pushManager;await navigator.serviceWorker.ready;
+ let s=await pm.getSubscription();const o=s?.options?.applicationServerKey;if(s&&o&&b64(o)!=b64(K)){await s.unsubscribe();s=null}s||=await pm.subscribe({userVisibleOnly:true,applicationServerKey:K});
+ return ask(c,'/on',{sub:s.toJSON(),st:where(),hi})}
+const belled=()=>!!C?.n&&Notification.permission=='granted';
+/* 알림 끄기: 보내는 곳에서 이 폰을 지우고, 폰에서도 꺼요 */
+function hush(c){ask(c,'/off').catch(()=>{});navigator.serviceWorker.getRegistration().then(r=>r?.pushManager.getSubscription()).then(s=>s?.unsubscribe()).catch(()=>{})}
+async function bell(){if(ringing)return;const c=C;if(belled()){delete c.n;keep(CK,c);hush(c);draw(1);return toast('알림을 껐어요')}
+ if(Notification.permission=='denied')return toast('아이폰 설정의 알림에서 둘이가계부를 켜 주세요');
+ ringing=true;try{if(await Notification.requestPermission()!='granted')return toast('허용을 눌러야 알림을 받을 수 있어요');toast('알림을 켜는 중이에요');const r=await ring(c,1);if(c!=C)return hush(c);c.n=1;keep(CK,c);toast(r.sent=='ok'?'알림을 켰어요':'알림은 켰는데 시험 알림을 보내지 못했어요')}catch{if(c==C)toast('알림을 켜지 못했어요. 잠시 뒤에 다시 해 주세요')}finally{ringing=false;if(c==C&&S.view=='set'&&!dlg.open)draw(1)}}
+
 /* ── 맞추기 ── */
 const still=()=>!dlg.open&&S.view!='pay',undoing=()=>!$('#toast').hidden&&!!$('#toast button'),typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName),calmNow=()=>still()&&!dg&&!undoing()&&!typing();
 const kick=(ms=700)=>{if(!C)return;clearTimeout(tm);tm=setTimeout(()=>sync(),ms)};
@@ -81,17 +109,17 @@ async function sync(quick){if(!C||!still())return;if(busy){again=true;return}bus
     else if(raw||!B||h.t!=B.t){const r=await get(c);if(c!=C)return;if(!r)continue;if(r.s!=c.s||r.i!=c.i)throw'key';const o=await unseal(r.c,c.key);if(c!=C)return;
      if(!calmNow()){again=true;return}
      /* 보냈는데 답을 못 받은 것이 들어가 있으면, 그것까지 맞춘 것으로 봐요 */
-     const l=shared(),b=B&&!raw&&grow(B.p&&o.w?.[c.id]==B.p.n?B.p.d:B.d),g=b?grow(o.d):o.d;
+     const l=shared(),mine=B&&!raw&&B.p&&o.w?.[c.id]==B.p.n;if(mine)tell(c,B.d,B.p.d);const b=B&&!raw&&grow(mine?B.p.d:B.d),g=b?grow(o.d):o.d;
      const d=raw?o.d:c.f?l:B?mend(merge(b,l,g),b,l,g):merge(null,o.d,l),was=B;B={t:r.t,d:o.d,w:o.w};
      /* 합친 내용을 먼저 저장하고, 맞춘 표시는 그다음에. 중간에 꺼져도 잃는 게 없어요 */
      if(!eq(d,l)){try{apply(d)}catch(e){B=was;throw e}draw(1);toast(`${o.by&&o.by!=P.me?N[o.by]+' 님이':'다른 폰에서'} 고친 내용을 가져왔어요`)}
      keep(BK,B)}}
    if(!still())break;const l=shared();if(B.t&&eq(l,B.d)){if(c.f){delete c.f;keep(CK,c)}break}
-   const w={...B.w,[c.id]:nid()};B={...B,p:{d:l,n:w[c.id]}};keep(BK,B);const t=await write(c,l,B.t,w);if(c!=C)return;if(!t)continue;
+   const w={...B.w,[c.id]:nid()};const was=B.d;B={...B,p:{d:l,n:w[c.id]}};keep(BK,B);due=early=>tell(c,was,l,early);if(document.hidden){due(1);due=null}const t=await write(c,l,B.t,w),tl=due;due=null;if(c!=C)return;if(!t)continue;if(tl)tl();else if(c.told){delete c.told;keep(CK,c)}
    B={t,d:l,w};keep(BK,B);if(c.f){delete c.f;keep(CK,c)}if(eq(shared(),B.d))break}
   ok=Date.now();err=''}
  catch(e){err=typeof e=='string'?e:'code'}
- finally{busy=false;if(again){again=false;kick(2500)}show(e0!=err)}}
+ finally{busy=false;due=null;if(again){again=false;kick(2500)}show(e0!=err)}}
 const ST={net:'인터넷이 연결되면 맞출게요',login:'다시 로그인해 주세요',key:'잠금 암호가 바뀌었어요. 새 암호를 적어 주세요',deny:'이 로그인으로는 보관함을 볼 수 없어요',new:'앱을 완전히 닫았다가 다시 열어 주세요',disk:'이 폰에 저장할 자리가 없어요',big:'내용이 너무 많아서 보낼 수 없어요',code:'보관함에 연결하지 못했어요. 잠시 뒤에 다시 맞출게요'};
 const stat=()=>{if(err)return ST[err]||ST.code;if(!ok)return'맞추는 중이에요';const d=new Date(ok);return Date.now()-ok<60000?'방금 맞췄어요':`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}에 맞췄어요`};
 const show=ch=>{const e=$('#cst');if(e)e.textContent=stat();if(ch&&(S.view=='home'||S.view=='set')&&still()&&!dg&&!typing())draw(1)};
@@ -105,7 +133,7 @@ const code=c=>'둘이가계부연결.'+b64(TE.encode(JSON.stringify({k:c.k,p:c.p
 function parse(t){t=t.normalize('NFC');const m=t.replace(/\s/g,'').match(/둘이가계부연결\.([A-Za-z0-9+/=]+)/);let k,p;if(m)try{({k,p}=JSON.parse(new TextDecoder().decode(un(m[1]))))}catch{}else{k=t.match(/apiKey\W+([\w-]{20,60})/)?.[1];p=t.match(/projectId\W+([a-z0-9-]{4,40})/)?.[1]}
  return/^[\w-]{20,60}$/.test(k)&&/^[a-z0-9-]{4,40}$/.test(p)?{k,p}:null}
 const fi=(id,t,v,at)=>`<label class="fd"><small>${t}</small><input id="${id}" value="${esc(v||'')}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="600" ${at}></label>`;
-const card=()=>off?'':C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${err=='login'||err=='deny'?`<button data-sheet="lk1">다시 로그인${CV}</button>`:err=='key'?`<button data-sheet="lk2">잠금 암호 적기${CV}</button>`:''}<button data-lk="code">상대 폰 연결 코드 복사</button><button data-sheet="lkp">잠금 암호 바꾸기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
+const card=()=>off?'':C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${err=='login'||err=='deny'?`<button data-sheet="lk1">다시 로그인${CV}</button>`:err=='key'?`<button data-sheet="lk2">잠금 암호 적기${CV}</button>`:''}${bells?`<button class="sw" data-lk="bell" role="switch" aria-checked="${belled()}">알림 받기<b class="sm">고쳤을 때 · ${P.pay}일 저녁</b><i></i></button>`:''}<button data-lk="code">상대 폰 연결 코드 복사</button><button data-sheet="lkp">잠금 암호 바꾸기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
  :`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why">두 폰에서 같은 내용을 보고, 한쪽에서 적으면 다른 쪽에도 보여요</p><button class="wide ac" data-sheet="lk1">연결하기</button></section>`;
 const SHEETS={
  lk1:()=>`<h2>${C?'다시 로그인':'둘이 함께 쓰기'}</h2><p class="why">폰마다 한 번만 적으면 돼요</p>${C?'':fi('lc','연결 코드',F.raw,'autocomplete="off" placeholder="복사한 코드 붙여넣기"')}${fi('lm','이메일',F.e||C?.e,'type="email" inputmode="email" autocomplete="username"')}${fi('lw','비밀번호','','type="password" autocomplete="current-password"')}${two(C?'로그인':'다음')}`,
@@ -120,7 +148,7 @@ const val=id=>$('#'+id)?.value??'';
 const pair=()=>{const a=val('la').normalize('NFKC').trim();if([...a].length<8)return void warn('여덟 글자 이상 적어 주세요');if(a!=val('lb').normalize('NFKC').trim())return void warn('두 칸이 서로 달라요');return a};
 const lock=async w=>{const s=b64(rnd(16));return{s,i:ITER,key:await derive(w,s,ITER)}};
 const unlock=async(w,r)=>{if(!(r.i>=300000&&r.i<=5000000))throw'code';const key=await derive(w,r.s,r.i);return{s:r.s,i:r.i,key,o:await unseal(r.c,key)}};
-const cut=()=>{C=B=null;tok='';err='';clearTimeout(tm);keep(CK);keep(BK)};
+const cut=()=>{if(C?.n)hush(C);C=B=null;tok='';err='';clearTimeout(tm);keep(CK);keep(BK)};
 const done=t=>{via='ok';F={};shut();toast(t)};
 async function save(k){const b=$('.ok',dlg),t0=b.textContent,here=()=>b.isConnected;if(b.disabled)return;
  try{
@@ -146,7 +174,7 @@ async function save(k){const b=$('.ok',dlg),t0=b.textContent,here=()=>b.isConnec
   if(k=='lkx'){cut();return done('연결을 끊었어요')}
  }catch(e){if(here())warn(SAY[e]||SAY.code)}
  finally{if(here()&&b.isConnected){b.disabled=false;b.textContent=t0}}}
-async function click(k){if(k=='code'&&C)toast(await clip(code(C))?'연결 코드를 복사했어요. 상대에게 보내 주세요':'복사하지 못했어요')}
-function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync();setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
- addEventListener('online',()=>kick(0));document.addEventListener('visibilitychange',()=>{if(!C)return;if(!document.hidden)sync();else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
-return{kick,notice,card,save,click,start,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{can,merge,mend,shared,lower,sync,derive,seal,unseal,code,parse,get C(){return C},get B(){return B},get err(){return err}}}})();
+async function click(k){if(k=='bell'&&C)return bell();if(k=='code'&&C)toast(await clip(code(C))?'연결 코드를 복사했어요. 상대에게 보내 주세요':'복사하지 못했어요')}
+function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync().then(()=>bells&&belled()&&ring(C)).catch(()=>{});setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
+ addEventListener('online',()=>kick(0));document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden)sync();else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
+return{kick,notice,card,save,click,start,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,code,parse,get C(){return C},get B(){return B},get err(){return err}}}})();

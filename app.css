@@ -198,3 +198,4 @@ textarea.sh1{height:110px;margin-top:10px}
 .mon>*{align-self:start}
 .kk .seg{display:flex;flex-wrap:wrap;width:100%}.kk .seg button{flex:1 1 30%}
 .la{display:flex;align-items:center;gap:2px}.la .li{flex:1;min-width:0;flex-wrap:wrap;gap:0 14px}.la .li>span:nth-child(2){flex:1 1 auto}.la b{white-space:nowrap}.la em{margin-left:auto}.ox[aria-pressed=true] .of{border-radius:50%;background:var(--seg);box-shadow:0 0 0 6px var(--seg)}@media(max-width:374px){.la .li{column-gap:10px}}.ox{flex:none;width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:var(--mute)}.of{width:20px;height:20px}.ox[aria-pressed=true]{color:var(--ink)}.off :is(b,em){color:var(--sub)}.off .ic{opacity:.45}
+.more .sw{white-space:nowrap}.more .sw b{white-space:normal;word-break:keep-all;text-align:right}
