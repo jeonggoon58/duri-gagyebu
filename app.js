@@ -430,8 +430,10 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.id=='kb'){t.dataset.me=$('#kw').dataset.c=1;tot()}
  else if(t.dataset.box){rebox(t.dataset.box,t.value);sheet('ac')}
  else if(t.dataset.name)t.value=N[t.dataset.name]});
+/* 한 사람의 통장이면 그 사람 것으로 봐요 */
+const own=ac=>BOX.j==BOX.e?'':W.find(w=>BOX[w]==ac);
 /* 추가 입출금 한 건 저장. 새로 적으면 지금 보는 달에 넣어요 */
-function putX(){const id=kind.slice(4),o=xAll().find(i=>i.id==id),io=$('[data-io][aria-pressed=true]',dlg).dataset.io=='in',ac=$('#xb').value,i=o||{id:'x'+Date.now()},w=BOX.j==BOX.e?'':W.find(w=>BOX[w]==ac);
+function putX(){const id=kind.slice(4),o=xAll().find(i=>i.id==id),io=$('[data-io][aria-pressed=true]',dlg).dataset.io=='in',ac=$('#xb').value,i=o||{id:'x'+Date.now()},w=own(ac);
  Object.assign(i,{w:w||o?.w||(S.view=='log'&&S.seg!='all'?S.seg:P.me),n:$('#xn').value.trim()||(io?'추가 입금':'추가 출금'),a:num($('#xa').value),d:$('#xd').value,ac});if(io)i.in=true;else delete i.in;if(!o)M[S.view=='log'?S.mi:L].ext.push(i);sortX();if(i.wait&&(!io||M.find(m=>m.ext.includes(i))[i.w].done))delete i.wait;return i}
 /* 구독과 월급 정리의 금액을 맞춘다. 이미 끝낸 달은 건드리지 않아요 */
 const mate=(s,r)=>r.items.find(i=>i.sid==s.id);

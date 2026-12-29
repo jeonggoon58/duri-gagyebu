@@ -193,21 +193,49 @@ const share=(b,again)=>{if(!C&&P.demo)return CLICK.in();return work(b,async()=>{
  if(C.n)ring(C).catch(()=>{});draw(1);sheet('lks');kick(0)},t=>dlg.open?warn(t):toast(t))};
 async function send(b){const t=`둘이가계부에서 같이 써요\n${here()}\n\n공유 코드 ${nice(C.inv.n)}`;if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}flash(b,await clip(t)?'복사했어요':'복사하지 못했어요')}
 
+/* ── 앱을 열지 않고 적기 ── 아이폰 단축어가 보관함에 맡긴 입금·출금을 앱이 열려 있을 때 가져와 기록에 적어요.
+   A: a 이 폰만 아는 글자, b 단축어에 넣는 주소(a로 만들어요. 새로 적기만 돼요), got 기록에 적었고 보관함에서 지울 것 */
+const AK='duri-gagyebu.quick';let A=off?null:read(AK),picking=false;
+const OUTS=['식비·배달','커피·간식','마트·장보기','교통비','쇼핑','병원·약국','경조사','용돈','기타'],INS=['용돈','환급금','중고 판매','축의금','이자','기타'];
+/* 단축어에서 고를 목록. 내 통장이 맨 위, 같은 이름이 있으면 뒤에 번호를 붙여요 */
+const lists=()=>{const s=new Set,p=a=>a.id==BOX[P.me]?0:a.id==BOX[opp(P.me)]?1:2;return{통장:AC.filter(a=>a.n.trim()).sort((a,b)=>p(a)-p(b)).slice(0,40).map(a=>{const o=a.n.trim().replace(/\s+/g,' ');let n=o;for(let k=2;s.has(n);k++)n=o+' '+k;s.add(n);return[n,a.id]}),out:OUTS,in:INS}};
+const quick=async(q,o)=>{const r=await call(PU+'/pick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:q.a,...o})});if(r.j?.error=='full')throw'full';if(busyErr(r))throw'net';if(r.s!=200||!r.j)throw'code';return r.j};
+/* 가져와서 저장한 다음에 보관함에서 지워요. 중간에 꺼져도 잃거나 두 번 적지 않아요. 다 가져왔으면 true */
+async function pick(end){const ok=()=>end?dlg.open&&kind=='qx':calmNow();if(!A||picking||P.demo||S.lost||!ok())return false;const q=A,l=lists();if(!l.통장.length)return false;picking=true;
+ try{for(let n=0;n<3;n++){const{d}=await quick(q,{l,got:q.got||[]});if(q!=A)return false;
+   if(!d.length){if(q.got){delete q.got;keep(AK,q)}return true}
+   if(!ok())return false;
+   const neu=d.filter(i=>!xAll().some(x=>x.id=='q'+i.i));
+   for(const i of neu){/* 다른 가계부에 들어가면 번호가 겹칠 수 있어서 이름을 먼저 봐요 */const y=l.통장,ac=(y.find(x=>x[1]==i.ac&&x[0]==i.an)||y.find(x=>x[0]==i.an)||y.find(x=>x[1]==i.ac))?.[1]||BOX[P.me],io=i.k=='in';M[L].ext.push({id:'q'+i.i,w:own(ac)||P.me,n:i.n||(io?'추가 입금':'추가 출금'),a:i.a,d:today(new Date(i.t)),ac,...io?{in:true}:{}})}
+   sortX();flush();if(bad)return false;q.got=d.map(i=>i.i);keep(AK,q);
+   if(neu.length){draw(1);toast(neu.length>1?`적어 둔 ${neu.length}건을 기록에 넣었어요`:`적어 둔 ${jo(neu[0].n||(neu[0].k=='in'?'입금':'출금'),'을','를')} 기록에 넣었어요`)}}}
+ catch{}finally{picking=false}return false}
+const addr=k=>`${PU}/w/${A.b}/${k}`;
+const make=b=>A?sheet('qk'):work(b,async()=>{const a=url(rnd(32)),q={a,b:url(await crypto.subtle.digest('SHA-256',TE.encode(a)))},l=lists();if(!l.통장.length)throw'acc';await quick(q,{l});keep(AK,q);A=q;draw(1);sheet('qk')},toast);
+/* 기다리던 것까지 기록에 넣은 다음에 지워요 */
+const quit=b=>work(b,async()=>{const q=A;for(let n=0;n<4;n++){while(picking)await new Promise(f=>setTimeout(f,100));if(!await pick(1))break;const r=await quick(q,{off:1});if(r.ok){A=null;keep(AK);return done('이제 이 주소로는 적을 수 없어요')}}throw'net'},warn);
+/* 단축어 만드는 차례: [동작 이름, 할 일] */
+const STEP=[['입력 요청','텍스트를 숫자로 바꾸고, 프롬프트에 얼마예요?'],['URL','출금 주소 붙여넣기'],['URL 콘텐츠 가져오기','그대로 두기'],['사전 값 가져오기','키에 통장'],['목록에서 선택','그대로 두기'],['사전 값 가져오기','키에 항목, 맨 앞 칸은 3번의 URL 콘텐츠'],['목록에서 선택','그대로 두기'],['URL 콘텐츠 가져오기','맨 앞 칸은 2번의 URL, 메소드는 POST, 본문 요청은 JSON<br>그 아래에 텍스트 칸 3개를 더해요<br>금액 = 1번의 제공된 입력<br>통장 = 5번의 선택된 항목<br>항목 = 7번의 선택된 항목'],['시스템 알림 보기','글을 지우고 8번의 URL 콘텐츠']];
+const HOW=()=>`<h2>버튼 만드는 방법</h2><div class="cp"><button class="wide ac" data-lk="out">출금 주소 복사</button><button class="wide ac" data-lk="inn">입금 주소 복사</button></div><h3>출금 적기</h3><p class="why">단축어 앱에서 +를 누르고, 아래 동작을 차례대로 넣어요</p><ol class="how">${STEP.map(([n,t])=>`<li><b>${n}</b><small>${t}</small></li>`).join('')}</ol><h3>입금 적기</h3><p class="why">출금 적기를 복제해서 이름을 바꾸고, 2번에 입금 주소를 붙여넣어요</p><h3>상대 폰</h3><p class="why">주소는 폰마다 달라요. 상대 폰에서도 시작하기를 누르고 그 폰의 주소를 넣어요</p><h3>홈 화면에 놓기</h3><p class="why">홈 화면을 길게 눌러 위젯 추가에서 단축어를 골라요. 처음 쓸 때 묻는 창은 항상 허용을 눌러요</p>${two('닫기','')}`;
+const qcard=()=>P.demo?'':`<section class="card"><h2>앱 안 열고 적기</h2>${A?`<div class="more"><button data-sheet="qk">버튼 만드는 방법${CV}</button><button data-sheet="qx">그만 쓰기${CV}</button></div>`:`<p class="why">홈 화면의 버튼으로 입금과 출금을 적어요. 통장 이름과 적은 내용은 잠기지 않은 채 보관함을 거쳐요</p><button class="wide ac" data-lk="make2">시작하기</button>`}</section>`;
+
 /* ── 설정 화면과 창 ── */
 const bellRow=()=>bells?`<button class="sw" data-lk="bell" role="switch" aria-checked="${belled()}">알림 받기<b class="sm">고쳤을 때 · ${P.pay}일 저녁</b><i></i></button>`:'';
-const card=()=>off?'':C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${bellRow()}<button data-lk="share">${C.r?'공유 코드 보기':'공유 코드 만들기'}${CV}</button><button data-lk="in">공유 코드 입력하기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
+const card=()=>off?'':both()+qcard(),both=()=>C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${bellRow()}<button data-lk="share">${C.r?'공유 코드 보기':'공유 코드 만들기'}${CV}</button><button data-lk="in">공유 코드 입력하기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
  :`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why">두 폰에서 같은 내용을 보고, 한쪽에서 적으면 다른 쪽에도 보여요</p><button class="wide ac" data-lk="share">공유 코드 만들기</button><button class="wide gy" data-lk="in">공유 코드 입력하기</button></section>`;
 const SHEETS={
  lks:()=>`<h2>공유 코드<button class="tx" data-lk="new">새로 만들기</button></h2><p class="why">상대가 앱을 열고 이 코드를 넣으면 함께 써요. ${left()}까지 쓸 수 있어요</p><p class="code">${nice(C.inv.n)}</p><div class="two"><button data-close>닫기</button><button class="ok" data-lk="send">링크와 코드 보내기</button></div>`,
+ qk:()=>HOW(),
+ qx:()=>`<h2>그만 쓸까요?</h2><p class="why">홈 화면의 버튼으로 더 적을 수 없어요. 이미 기록에 들어온 것은 그대로예요</p>${two('그만 쓰기')}`,
  lkx:()=>`<h2>연결을 끊을까요?</h2><p class="why">이 폰의 내용은 그대로 남고, 앞으로 서로 맞추지 않아요. 다시 이으려면 상대 폰의 공유 코드가 필요해요</p>${two('연결 끊기')}`};
 const left=()=>{const d=new Date(C.inv.until),h=d.getHours();return`${d.getDate()==new Date().getDate()?'오늘':'내일'} ${h<12?'오전':'오후'} ${h%12||12}시${d.getMinutes()?' '+d.getMinutes()+'분':''}`};
-const SAY={net:'인터넷 연결을 확인하고 다시 눌러 주세요',gone:'맞는 코드가 없어요. 숫자를 확인하거나 상대에게 새 코드를 받아 주세요',key:'맞는 코드가 없어요. 숫자를 확인해 주세요',newer:'이 폰의 내용이 더 새로워요. 이 폰에서 공유 코드를 만들어 상대에게 보내 주세요',full:'지금은 새로 만들 수 없어요. 내일 다시 해 주세요',deny:'보관함을 열 수 없어요. 상대에게 새 코드를 받아 주세요',new:ST.new,disk:ST.disk,big:ST.big,code:'잠시 뒤에 다시 해 주세요'};
+const SAY={net:'인터넷 연결을 확인하고 다시 눌러 주세요',gone:'맞는 코드가 없어요. 숫자를 확인하거나 상대에게 새 코드를 받아 주세요',key:'맞는 코드가 없어요. 숫자를 확인해 주세요',newer:'이 폰의 내용이 더 새로워요. 이 폰에서 공유 코드를 만들어 상대에게 보내 주세요',full:'지금은 새로 만들 수 없어요. 내일 다시 해 주세요',deny:'보관함을 열 수 없어요. 상대에게 새 코드를 받아 주세요',new:ST.new,disk:ST.disk,big:ST.big,acc:'자산에 통장을 먼저 추가해 주세요',code:'잠시 뒤에 다시 해 주세요'};
 const val=id=>$('#'+id)?.value??'';
 const cut=()=>{if(C?.n)hush(C);C=B=mk=null;tok='';err='';clearTimeout(tm);keep(CK);keep(BK)};
 const done=t=>{via='ok';shut();toast(t)};
-const save=k=>{if(k=='lkx'){cut();done('연결을 끊었어요')}};
-const CLICK={bell:()=>C&&bell(),share,new:b=>share(b,1),send,next,enter,in(){F={in:1};go('start')},make(){F={st:'make',n:newCode()};draw()},name(){F.st='name';draw()},back(){if(pend)return;if(!F.st||F.st=='code'){F={};return go('set')}F=F.st=='name'&&!F.o?{...F,st:'make'}:{in:1,n:F.st=='make'?'':F.n};draw()}};
+const save=k=>{if(k=='lkx'){cut();done('연결을 끊었어요')}if(k=='qx')return quit($('.ok',dlg))};
+const CLICK={make2:make,async out(b){flash(b,await clip(addr('out'))?'복사했어요':'다시 눌러주세요')},async inn(b){flash(b,await clip(addr('in'))?'복사했어요':'다시 눌러주세요')},bell:()=>C&&bell(),share,new:b=>share(b,1),send,next,enter,in(){F={in:1};go('start')},make(){F={st:'make',n:newCode()};draw()},name(){F.st='name';draw()},back(){if(pend)return;if(!F.st||F.st=='code'){F={};return go('set')}F=F.st=='name'&&!F.o?{...F,st:'make'}:{in:1,n:F.st=='make'?'':F.n};draw()}};
 const click=(k,b)=>CLICK[k]?.(b);
-function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync().then(()=>bells&&belled()&&ring(C)).catch(()=>{});setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
- addEventListener('online',()=>{kick(0);if(owe)said()});document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden){sync();if(owe)said()}else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
-return{kick,notice,card,view,page,save,click,start,said,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();
+function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync().then(()=>bells&&belled()&&ring(C)).catch(()=>{});setInterval(()=>{if(document.hidden)return;if(C&&!stuck())sync();pick()},10000);pick();document.addEventListener('visibilitychange',()=>document.hidden||pick());
+ addEventListener('online',()=>{kick(0);pick();if(owe)said()});document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden){sync();if(owe)said()}else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
+return{kick,notice,card,view,page,save,click,start,said,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{pick,lists,get A(){return A},what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();
