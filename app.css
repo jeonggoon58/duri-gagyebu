@@ -193,7 +193,8 @@ textarea.sh1{height:110px;margin-top:10px}
 .kn{position:relative}button.kn::after{content:"";position:absolute;inset:-2px 0 -8px}
 .grp .row{flex-wrap:wrap;gap:0 8px}.grp .row:has(.kn){padding-bottom:0}.kn{flex:0 0 100%;min-height:34px;margin-top:-3px;display:flex;align-items:center;gap:6px;text-align:left;color:var(--sub);font-size:.8235rem;font-weight:600}.row small.kn{margin:-3px 0 0}.kn.on{color:var(--ac)}.kn .cv{width:8px;height:12px;flex:none;transform:rotate(90deg)}
 .kept h2{display:flex;justify-content:space-between;align-items:center;min-height:54px}.kept h2 b{color:var(--ac)}.kept .row{min-height:44px}.kept{padding-bottom:8px}
-#kw .why{margin:12px 2px 4px}#kw[data-t=out]>.fd,#kw[data-t=save]>.fd:has(#ka,#ki){display:none}#kr:empty{display:none}
+#kw .why{margin:12px 2px 4px}#kw[data-t=out]>.fd,#kw[data-t=sub]>.fd:not(:has(#kx,#kz)),#kw[data-t=bill]>.fd:not(:has(#kx)),#kw[data-t=save]>.fd:not(:has(#kb)),#kw[data-t=loan]>.fd:has(#kx,#kz){display:none}#kr:empty{display:none}
 [data-view=home] .mon span{height:52px}[data-view=home] .mon i{height:calc(var(--h)*48px)}
 .mon>*{align-self:start}
-.kk .seg{display:flex;width:100%}.kk .seg button{flex:1 1 auto}
+.kk .seg{display:flex;flex-wrap:wrap;width:100%}.kk .seg button{flex:1 1 30%}
+.la{display:flex;align-items:center;gap:2px}.la .li{flex:1;min-width:0;flex-wrap:wrap;gap:0 14px}.la .li>span:nth-child(2){flex:1 1 auto}.la b{white-space:nowrap}.la em{margin-left:auto}.ox[aria-pressed=true] .of{border-radius:50%;background:var(--seg);box-shadow:0 0 0 6px var(--seg)}@media(max-width:374px){.la .li{column-gap:10px}}.ox{flex:none;width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:var(--mute)}.of{width:20px;height:20px}.ox[aria-pressed=true]{color:var(--ink)}.off :is(b,em){color:var(--sub)}.off .ic{opacity:.45}

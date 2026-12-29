@@ -23,15 +23,15 @@ const snap=l=>l.map(({id,n,b})=>({id,n,b}));
 const up=d=>{const z=d.months.at(-1);for(const m of d.months){for(const w of W)for(const i of m[w].items){if(i.k=='save'){i.k='same';i.to=i.id||'gone'}delete i.id;/* 적다 만 저축 줄은 자산이 아직 없어요 */if(i.nw&&i.to&&!d.acc.some(a=>a.id==i.to)){const n=i.n.trim(),t=d.acc.find(a=>a.n.trim()==n);if(!n)delete i.to;else if(t)i.to=t.id;else d.acc.push({id:i.to,n:i.n,b:0})}}if(m==z){delete m.box;delete m.acc}else if(!m.box||!m.acc){m.box={...d.box};m.acc=snap(d.acc)}}return d};
 function norm(d){const T=(v,n=40)=>typeof v=='string'?v.slice(0,n):'',A=v=>Math.max(-1e12,Math.min(1e12,Math.trunc(+v)||0)),I=v=>typeof v=='string'&&/^[\w-]{1,32}$/.test(v)?v:'',Z=o=>{for(const k in o)if(o[k]===''||o[k]===false||o[k]===undefined)delete o[k];return o},who=v=>v=='e'?'e':'j',D=v=>v>=1&&v<=31?Math.trunc(v):0;
  if(!d||typeof d!='object'||!d.name||!Array.isArray(d.months)||!d.months.length||!Array.isArray(d.acc))throw'백업 내용이 아니에요';
- const item=i=>({...Z({in:!!i.in,nw:!!i.nw,sid:I(i.sid),u:I(i.u),pct:A(i.pct)||'',hand:!!i.hand,to:i.k=='save'?I(i.id)||'gone':I(i.to),int:I(i.to)&&i.int!=null?Math.max(0,A(i.int)):''}),n:T(i.n),a:A(i.a),k:i.k=='save'?'same':K[i.k]?i.k:'once',d:T(i.d,12)});
+ const item=i=>({...Z({in:!!i.in,nw:!!i.nw,sid:I(i.sid),u:I(i.u),pct:A(i.pct)||'',hand:!!i.hand,bl:i.bl==null?'':i.bl?1:0,to:i.k=='save'?I(i.id)||'gone':I(i.to),int:I(i.to)&&i.int!=null?Math.max(0,A(i.int)):''}),n:T(i.n),a:A(i.a),k:i.k=='save'?'same':K[i.k]?i.k:'once',d:T(i.d,12)});
  /* 같은 번호가 둘이면 새 번호로 */
  const one=l=>{const s=new Set;for(const i of l){if(!i.u||s.has(i.u))i.u=nid();s.add(i.u)}return l};
  const xt=(i,x)=>({...Z({in:!!i.in,wait:!!i.wait}),id:I(i.id)||'x'+x,w:who(i.w),n:T(i.n),a:Math.abs(A(i.a)),d:/^\d{4}-\d\d-\d\d$/.test(i.d)?i.d:'',ac:I(i.ac)});
  const rec=r=>({...Z({hold:!!(r&&r.hold)}),sal:A(r&&r.sal),done:!!(r&&r.done),items:one((r&&Array.isArray(r.items)?r.items:[]).slice(0,500).map(item))});
  const sb=(s,x)=>({...Z({i:T(s.i),uid:T(s.uid,200),pw:T(s.pw,200)}),id:I(s.id)||'s'+x,n:T(s.n),a:A(s.a),w:who(s.w),day:D(s.day)});
  const seen=new Set,o={name:{j:T(d.name.j,12).trim()||'나',e:T(d.name.e,12).trim()||'짝꿍'},box:{j:I(d.box&&d.box.j),e:I(d.box&&d.box.e)},
-  months:d.months.map(m=>({y:A(m.y),m:A(m.m),j:rec(m.j),e:rec(m.e),ext:(Array.isArray(m.ext)?m.ext:[]).slice(0,500).map(xt).filter(i=>i.a),...(Array.isArray(m.subs)?{subs:m.subs.map(sb).map(({id,n,a,w})=>({id,n,a,w}))}:{}),...(m.box&&Array.isArray(m.acc)?{box:{j:I(m.box.j),e:I(m.box.e)},acc:m.acc.slice(0,200).map(a=>({id:I(a.id),n:T(a.n),b:A(a.b)})).filter(a=>a.id)}:{})})).filter(m=>m.y>2000&&m.y<2200&&m.m>0&&m.m<13&&!seen.has(m.y*12+m.m)&&seen.add(m.y*12+m.m)).sort((a,b)=>a.y*12+a.m-b.y*12-b.m),
-  acc:d.acc.slice(0,200).map((a,x)=>({...Z({nw:!!a.nw}),id:I(a.id)||'a'+x,n:T(a.n),b:A(a.b)})),subs:(Array.isArray(d.subs)?d.subs:[]).slice(0,300).map(sb),bill:{},ord:{},
+  months:d.months.map(m=>({y:A(m.y),m:A(m.m),j:rec(m.j),e:rec(m.e),ext:(Array.isArray(m.ext)?m.ext:[]).slice(0,500).map(xt).filter(i=>i.a),...(Array.isArray(m.subs)?{subs:m.subs.map(sb).map(({id,n,a,w})=>({id,n,a,w}))}:{}),...(m.box&&Array.isArray(m.acc)?{box:{j:I(m.box.j),e:I(m.box.e)},acc:m.acc.slice(0,200).map(a=>({...Z({off:!!a.off}),id:I(a.id),n:T(a.n),b:A(a.b)})).filter(a=>a.id)}:{})})).filter(m=>m.y>2000&&m.y<2200&&m.m>0&&m.m<13&&!seen.has(m.y*12+m.m)&&seen.add(m.y*12+m.m)).sort((a,b)=>a.y*12+a.m-b.y*12-b.m),
+  acc:d.acc.slice(0,200).map((a,x)=>({...Z({nw:!!a.nw,off:!!a.off}),id:I(a.id)||'a'+x,n:T(a.n),b:A(a.b)})),subs:(Array.isArray(d.subs)?d.subs:[]).slice(0,300).map(sb),bill:{},ord:{},
   pref:{me:who(d.me),hide:!!d.hide,pay:D(d.payday)||25,bk:Math.max(0,Math.min(8e15,Math.trunc(+d.bk)||0)),demo:!!d.demo,open:Array.isArray(d.open)?Object.keys(K).filter(k=>d.open.includes(k)):['same','vary']}};
  if(!o.months.length)throw'백업 내용이 아니에요';
  for(const k in d.bill||{})o.bill[T(k)]=!!d.bill[k];
@@ -39,7 +39,7 @@ function norm(d){const T=(v,n=40)=>typeof v=='string'?v.slice(0,n):'',A=v=>Math.
  /* 예전에 월급에 섞어 적은 들어온 돈은 추가 입출금으로 옮겨요. 정리 전이면(wait) 전처럼 정리를 마칠 때 더해서 총자산은 그대로예요 */
  for(const m of o.months)for(const w of W){m[w].items.forEach((i,x)=>{if(i.in&&i.a>0)m.ext.push({in:true,...(m[w].done?{}:{wait:true}),id:`p${w}${m.y}${m.m}-${x}`,w,n:i.n,a:i.a,d:'',ac:o.box[w]})});m[w].items=m[w].items.filter(i=>!i.in)}
  /* 구독과 월급 정리의 항목을 이름으로 한 번 이어 줘요 */
- const z=o.months.at(-1);for(const s of o.subs)if(!W.some(w=>z[w].items.some(i=>i.sid==s.id))){const i=z[s.w].items.find(i=>i.k=='same'&&!i.sid&&i.n==(s.i||s.n));if(i)i.sid=s.id}
+ const z=o.months.at(-1);for(const s of o.subs)if(!W.some(w=>z[w].items.some(i=>i.sid==s.id))){const i=z[s.w].items.find(i=>i.k=='same'&&!i.to&&!i.sid&&i.n==(s.i||s.n));if(i)i.sid=s.id}
  return up(o)}
 const swap=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n)};
 function put(o){swap(N,o.name);swap(BOX,o.box);swap(BILL,o.bill);swap(ORD,o.ord);M.splice(0,M.length,...o.months);AC.splice(0,AC.length,...o.acc);SUBS.splice(0,SUBS.length,...o.subs);Object.assign(P,o.pref);fixBox();for(const m of M)for(const i of m.ext)if(!i.ac)i.ac=BOX[i.w];roll();S.mi=S.pm=L;S.who=P.me}
@@ -80,9 +80,10 @@ const net=l=>sum(l,i=>i.in?i.a:-i.a),xAll=()=>M.flatMap(m=>m.ext);
 /* hold: 비우고 다시 적는 정리. 그 돈은 자산 금액에 이미 들어 있어서 또 더하지 않아요 */
 const moved=(a,ms=M)=>sum(ms,m=>sum(done(m).filter(w=>!m[w].hold),w=>flow(m,w,a.id))+net(m.ext.filter(i=>i.ac==a.id&&!i.wait)));
 const acs=()=>AC.map((a,x)=>({...a,x,d:moved(a,[M[L]]),v:a.b+moved(a)}));
-const total=()=>sum(acs(),a=>a.v);
+/* 숨긴 자산(off)은 목록에는 두고 총자산에서만 빼요. 지난달 총자산에서도 같이 빼서 달끼리 견줄 수 있어요 */
+const total=()=>sum(acs().filter(a=>!a.off),a=>a.v);
 /* 그달 마지막 날의 자산. 그 뒤에 금액을 고치거나 지워도 지난달은 그대로예요 */
-const acsAt=i=>{if(i==L)return acs();const ms=M.slice(0,i+1),z=M[i].acc||[];return[...z,...AC.filter(a=>!z.some(b=>b.id==a.id)&&moved(a,ms)).map(a=>({...a,b:0}))].map(a=>({...a,n:acn(a.id)||a.n,d:moved(a,[M[i]]),v:a.b+moved(a,ms)})).filter(a=>a.v||a.b>=0)},totalAt=i=>sum(acsAt(i),a=>a.v);
+const acsAt=i=>{if(i==L)return acs();const ms=M.slice(0,i+1),z=M[i].acc||[];return[...z,...AC.filter(a=>!z.some(b=>b.id==a.id)&&moved(a,ms)).map(a=>({...a,b:0}))].map(a=>({...a,n:acn(a.id)||a.n,off:(AC.find(b=>b.id==a.id)||a).off,d:moved(a,[M[i]]),v:a.b+moved(a,ms)})).filter(a=>a.v||a.b>=0)},totalAt=i=>sum(acsAt(i).filter(a=>!a.off),a=>a.v);
 const next=(m,n=1)=>(m.m-1+n)%12+1;
 const acn=id=>(AC.find(a=>a.id==id)||{}).n,saves=r=>[...new Set(r.items.filter(i=>i.to).map(i=>i.to))];
 /* 남은 돈이 쌓이는 통장 바꾸기. 두 통장의 지금 잔액은 그대로 둬요 */
@@ -92,7 +93,7 @@ const fixBox=()=>{for(const w of W)if(!AC.some(a=>a.id==BOX[w])){const id=new Se
  for(const w of W){const id=BOX[w],t=AC.find(a=>a.id==id),s={};if(!t)continue;for(const m of M){if(!m.box)continue;const o=m.box[w];if(!AC.some(a=>a.id==o)){s[o]=(s[o]||0)+(m[w].done&&!m[w].hold?calc(m[w]).left:0);m.box[w]=id}
    for(const o in s)if(s[o]){const x=m.acc.find(a=>a.id==o);let y=m.acc.find(a=>a.id==id);if(x)x.b+=s[o];if(!y)m.acc.push(y={id,n:t.n,b:0});y.b-=s[o]}}for(const o in s)t.b-=s[o]}};
 /* 자산을 지우면: 아직 정리 안 한 달에 그 자산으로 가던 항목은 지출로 두고, 남은 돈은 다른 통장으로 */
-function dropAcc(x){const{id}=AC[x];AC.splice(x,1);for(const m of M)for(const w of W)if(!m[w].done)for(const i of m[w].items)if(i.to==id){delete i.to;delete i.int}fixBox()}
+function dropAcc(x){const{id,off}=AC[x];AC.splice(x,1);if(off)for(const m of M)for(const a of m.acc||[])if(a.id==id)a.off=true;for(const m of M)for(const w of W)if(!m[w].done)for(const i of m[w].items)if(i.to==id){delete i.to;delete i.int}fixBox()}
 /* 한 달은 월급날부터 다음 월급날 전날까지예요. 월급날이 25일이면 12월은 12월 25일 ~ 1월 24일 */
 const begin=(y,m)=>new Date(y,m-1,Math.min(P.pay,new Date(y,m,0).getDate()));
 const span=m=>{const f=d=>`${d.getMonth()+1}.${d.getDate()}`,e=begin(m.y,m.m+1);e.setDate(e.getDate()-1);return`${f(begin(m.y,m.m))} ~ ${f(e)}`};
@@ -102,7 +103,7 @@ const sortX=()=>{for(const m of M)for(const i of m.ext.slice()){const t=i.d?M[in
 /* 새 달 열기: 월급날이 되면 새 달 정리가 나와요. 일회성 지출은 넘기지 않아요 */
 const subIt=s=>({n:s.i||s.n,a:s.a,k:'same',d:'',sid:s.id,u:'s'+s.id});
 const carry=(r,w,SB=SUBS,AL=AC)=>{const l=[];for(const i of r.items){if(i.k=='once'||i.nw)continue;
-  if(i.sid){const s=SB.find(s=>s.id==i.sid&&s.w==w);if(s)l.push(subIt(s));continue}
+  if(i.sid){const s=SB.find(s=>s.id==i.sid&&s.w==w);if(s)l.push({...subIt(s),k:i.k});continue}
   const{hand,...x}=i;if(!AL.find(a=>a.id==i.to)?.n){delete x.to;delete x.int}l.push({...x,a:i.pct?Math.round(r.sal*i.pct/100):i.a,d:''})}
  /* 손으로 적은 구독은 이름이 같으면 구독 탭과 이어서, 두 번 들어가지 않게 해요 */
  const q=t=>t.replace(/\s|구독료?/g,'').toLowerCase();for(const s of SB)if(s.w==w&&!l.some(i=>i.sid==s.id)){const x=l.findIndex(i=>(i.k=='same'||i.a==s.a)&&!i.to&&!i.sid&&i.n.trim()&&(q(i.n)==q(s.n)||s.i&&q(i.n)==q(s.i)));x<0?l.push(subIt(s)):l[x]=subIt(s)}return{sal:r.sal,done:false,items:l}};
@@ -115,8 +116,9 @@ const subsOf=i=>i==L?SUBS:M[i].subs||[];
 /* 쓴 곳 나누기: 이름만 보고 자동으로 */
 const CAT=[['가족','gift',/엄마|아빠|가족|부모|생신|칠순|환갑|돌잔치|축의|부의|경조|결혼|장례|조의|명절/],['보험','shield',/보험/],['구독','play',/구독|월회비|멤버십|스포츠|챗지피티|넷플릭스|아이클라우드|유튜브|티빙|디즈니/],['집','home',/대출|이자|관리비|월세/],['생활비','basket',/생활비/],['공과금·통신','bolt',/가스|수도|전기|난방|통신|인터넷/],['헌금·기부','heart',/헌금|십일조|기부|후원/],['용돈','wallet',/용돈/],['장보기·간식','bag',/장$|배달|편의점|스타벅스|커피|아이스크림|마트/],['교통·차','car',/교통|주차|주유|택시|자동차|세차/],['병원·약','cross',/메디|병원|의원|약국|치과/],['꾸밈','spark',/꾸밈|미용/]];
 const cat=i=>i.sid?CAT[2]:i.to?CAT[3]:CAT.find(c=>c[2].test(i.n))||['그 밖에','dots'];
-/* 공과금으로 볼 항목: 이름을 보고 고르고, 사용자가 바꾼 게 있으면 그걸 따라요 */
-const isBill=i=>!i.to&&(BILL[i.n]??/가스|수도|전기|난방|통신|인터넷/.test(i.n));
+/* 공과금으로 볼 항목: 항목에서 고른 것(bl)이 먼저, 그다음 '항목 고르기'에서 켜고 끈 이름, 없으면 이름을 보고 정해요 */
+const isBill=i=>!i.to&&!i.sid&&!!(i.bl??BILL[i.n]??/가스|수도|전기|난방|통신|인터넷/.test(i.n));
+const named=n=>M.flatMap(m=>W.flatMap(w=>m[w].items.filter(i=>i.n==n)));
 const billsOf=m=>done(m).flatMap(w=>m[w].items.filter(i=>i.a&&isBill(i)).map(i=>({...i,w})));
 const acK=n=>(([['home',/전세|보증금|집$/],['apt',/청약|아파트/],['chart',/주식|펀드|투자|코인|연금/],['plane',/여행/],['coin',/파킹|예금|적금|비상/],['card',/통장|카드/]].find(x=>x[1].test(n)))||[])[0],acIc=n=>acK(n)||'coin';
 
@@ -147,7 +149,7 @@ const G={
  dots:'<circle cx="5.5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/>'};
 const svg=(k,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 const line=(p,c,w=24,s=2)=>`<svg class="${c}" viewBox="0 0 ${w} 24" fill="none" stroke="currentColor" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
-const CV=line('M3 6l6 6-6 6','cv',12),CK=line('M5 12.5l4.5 4.5L19 7.5','ckm',24,2.600),PLUS=line('M12 5v14M5 12h14','pl',24,2.600);
+const CV=line('M3 6l6 6-6 6','cv',12),CK=line('M5 12.5l4.5 4.5L19 7.5','ckm',24,2.600),PLUS=line('M12 5v14M5 12h14','pl',24,2.600),OFF=line('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.500 6.500l11 11','of',24,2);
 const tile=k=>`<span class="ic">${svg(k)}</span>`;
 const GR=line('M5 8h14M5 12h14M5 16h14','gp',24,2),X=line('M7 7l10 10M17 7L7 17','xx',24,2.2),MAN=line('M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20.500c.6-3.600 3.700-5.500 7.500-5.500s6.900 1.900 7.500 5.500','ey',24,1.9);
 /* 금액 숨김이 켜져 있으면 자산 탭에서만 점으로 보여요 */
@@ -185,7 +187,7 @@ home(){const at=S.mi,now=at==L,m=M[at],me=P.me,ot=me=='j'?'e':'j',mine=m[me].don
  ${now?CL.notice():''}${now&&P.demo?`<section class="card"><h2>지금은 예시 화면이에요<button class="tx" data-demo>닫기</button></h2><p class="why">백업해 둔 내용을 불러오면 우리 집 숫자로 바뀌고, 이 폰에 계속 저장돼요</p><button class="wide ac" data-sheet="im">내 데이터 불러오기</button></section>`:''}
  ${late.map(([i,w])=>`<button class="card fold" data-pay="${w}" data-m="${i}">${esc(N[w])} ${M[i].m}월 정리가 남아 있어요${CV}</button>`).join('')}
  <section class="card"><h2>${m.m}월에 모은 돈${now&&both?`<small>다음 정리 ${next(m)}월 ${begin(m.y,m.m+1).getDate()}일</small>`:''}</h2>${W.map(w=>{const c=calc(m[w]);return`<div class="li">${face(w)}<span>${m[w].done?`<b>${wo(c.kept)}</b>`:'<b>정리 전</b>'}<small>${esc(N[w])}</small></span>${m[w].done||w!=me||!now?`<button class="pill" data-pay="${w}" data-m="${at}" aria-label="${esc(N[w])} ${m.m}월 ${m[w].done?'내역 보고 고치기':'정리하기'}"><i>${m[w].done?'내역':'정리'}</i></button>`:''}</div>`}).join('')}</section>
- <section class="card"><h2>자산 목록${now?'<button class="tx" data-sheet="ac">편집</button>':''}</h2>${acsAt(at).map(a=>{const h=`${tile(acIc(a.n))}<span><b>${wo(a.v)}</b><small>${esc(a.n)}</small></span>${a.d?`<em class="${a.d<0?'dn':''}">${a.d>0&&!P.hide?'+':''}${wo(a.d)}</em>`:''}`;return now?`<button class="li" data-sheet="ac">${h}</button>`:`<div class="li">${h}</div>`}).join('')||`<p class="why">${now?'아직 자산이 없어요. 편집을 눌러 추가해 주세요':'이때는 자산이 없었어요'}</p>`}</section>
+ <section class="card"><h2>자산 목록${now?'<button class="tx" data-sheet="ac">편집</button>':''}</h2>${acsAt(at).map(a=>{const h=`${tile(acIc(a.n))}<span><b>${wo(a.v)}</b><small>${esc(a.n)}${a.off?' · 숨김':''}</small></span>${a.d?`<em class="${a.d<0?'dn':''}">${a.d>0&&!P.hide?'+':''}${wo(a.d)}</em>`:''}`;return now?`<div class="la${a.off?' off':''}"><button class="li" data-sheet="ac">${h}</button><button class="ox" data-off="${a.id}" aria-pressed="${!!a.off}" aria-label="${esc(a.n)} 총자산에서 숨김">${OFF}</button></div>`:`<div class="li${a.off?' off':''}">${h}</div>`}).join('')||`<p class="why">${now?'아직 자산이 없어요. 편집을 눌러 추가해 주세요':'이때는 자산이 없었어요'}</p>`}</section>
  ${now?grow():''}</div>`},
 
 pay(){const w=S.who,r=rec(),m=M[S.pm],ks=Object.keys(K),all=P.open.length==ks.length;
@@ -227,7 +229,7 @@ set(){const b=P.bk?new Date(P.bk):0;return`<div class="page"><div class="top st"
  <section class="card"><h2>데이터</h2><p class="why">${CL.on?'적은 내용은 이 폰과 보관함에 저장돼요. 그래도 가끔 백업해 주세요':'적은 내용은 이 폰에 저절로 저장돼요. 홈 화면에서 앱을 지우면 같이 지워지니 가끔 백업해 주세요'}</p><div class="more"><button data-sheet="bk">백업하기<b class="sm">${b?`${b.getMonth()+1}월 ${b.getDate()}일에 했어요`:'아직 안 했어요'}</b>${CV}</button><button data-sheet="im">백업 불러오기${CV}</button>${W.some(w=>M[L][w].sal||M[L][w].items.length)?`<button data-sheet="cl">${M[L].m}월 월급 정리 비우기${CV}</button>`:''}${SUBS.length?`<button data-sheet="cs">구독 모두 비우기${CV}</button>`:''}</div></section></div>`}};
 /* 정리 화면에서 금액을 고칠 때마다 바뀌는 글자 */
 function live(){if(S.view!='pay')return;const c=calc(rec());for(const e of $$('[data-out]')){const k=e.dataset.out,v=c[k],none=!v&&e.dataset.no;e.textContent=none?'없어요':won(v)+'원';e.className=none?'no':''}
- for(const e of $$('[data-kt]')){const i=rec().items[e.dataset.kt];if(i){e.firstChild.innerHTML=kindOf(i);e.classList.toggle('on',!!i.to)}}$('#ks').innerHTML=keptBy();
+ for(const e of $$('[data-kt]')){const i=rec().items[e.dataset.kt];if(i){e.firstChild.innerHTML=kindOf(i);e.classList.toggle('on',!!i.to&&!i.sid)}}$('#ks').innerHTML=keptBy();
  $('#kp').textContent=won(Math.abs(c.kept))+'원';$('#vb').textContent=c.kept<0?'더 썼어요':'모았어요';tot()}
 /* 비어 있는 새 줄은 지우고, 이름이 빈 줄엔 이름을 붙여요. 정리 전이면 이름만 적은 줄은 남겨 둬요 */
 /* 저축 이름과 맞는 자산 찾기: '여행'이라고만 적어도 여행통장으로, '청약저축'은 주택청약으로 */
@@ -255,9 +257,10 @@ let tt;const toast=(s,label,fn)=>{const t=$('#toast');t.innerHTML=`<span>${esc(s
 const two=(ok='완료',x='<button data-cancel>취소</button>')=>`<div class="two">${x}<button class="ok" ${ok=='완료'||ok=='닫기'?'data-close':'data-ok'}>${ok}</button></div>`;
 /* 이름과 금액을 바로 고치고, x로 지우는 줄 */
 const grip=n=>`<button class="grip" aria-label="${esc(n||'새 항목')} 순서 옮기기">${GR}</button>`;
-const rows=l=>l.map(i=>`<div class="row"${i.g?` data-k="${i.x}"`:''}>${i.g?grip(i.n):''}<span class="nw"><input class="nm" data-nm="${i.r}" placeholder="${i.ph}" aria-label="이름" autocomplete="off" maxlength="40" value="${esc(i.n)}">${i.d?`<small>${esc(i.d)}</small>`:''}</span>${inp(i.r,i.a,(i.n||'새 항목')+' 금액')}<button class="x" data-rm="${i.r}" aria-label="${esc(i.n||'새 항목')} 지우기">${X}</button>${i.kt==null?'':i.sid?'<small class="kn">구독</small>':`<button class="kn${i.to?' on':''}" data-sheet="kd:${i.kt}" data-kt="${i.kt}"><span>${kindOf(i)}</span>${CV}</button>`}</div>`).join('');
-/* 지출인지 저축인지 */
-const kindOf=i=>!i.to?'지출':`${i.int!=null?'대출상환':'저축'} · ${esc(acn(i.to)||'지운 자산')}${i.int!=null?` · 이자 ${won(i.int)}원`:''}`;
+const rows=l=>l.map(i=>`<div class="row"${i.g?` data-k="${i.x}"`:''}>${i.g?grip(i.n):''}<span class="nw"><input class="nm" data-nm="${i.r}" placeholder="${i.ph}" aria-label="이름" autocomplete="off" maxlength="40" value="${esc(i.n)}">${i.d?`<small>${esc(i.d)}</small>`:''}</span>${inp(i.r,i.a,(i.n||'새 항목')+' 금액')}<button class="x" data-rm="${i.r}" aria-label="${esc(i.n||'새 항목')} 지우기">${X}</button>${i.kt==null?'':`<button class="kn${i.to&&!i.sid?' on':''}" data-sheet="kd:${i.kt}" data-kt="${i.kt}"><span>${kindOf(i)}</span>${CV}</button>`}</div>`).join('');
+/* 항목의 구분 */
+const typeOf=i=>i.sid?'sub':i.to?i.int!=null?'loan':'save':isBill(i)?'bill':'out',KT={out:'지출',sub:'구독',bill:'공과금',save:'저축',loan:'대출상환'};
+const kindOf=i=>{const t=typeOf(i);return KT[t]+(!i.to||i.sid?'':!acn(i.to)?' · 지운 자산':t=='loan'?` · 원금 ${won(svOf(i))}원 · 이자 ${won(spOf(i))}원`:` · ${esc(acn(i.to))}`)};
 /* 보기만 하는 줄. 누르면 그 사람의 그달 정리로 가요 */
 const look=l=>l.map(i=>`<button class="row" data-pay="${i.w}" data-m="${i.m??S.mi}"><span>${esc(i.n)}${i.d?`<small>${esc(i.d)}</small>`:''}</span><b>${wo(i.a)}</b>${CV}</button>`).join('');
 const add=(at,t)=>`<div class="add"><button ${at}>${PLUS}${t}</button></div>`;
@@ -275,9 +278,9 @@ const OL={
  bill:()=>{const g={};M.forEach((m,x)=>{for(const i of billsOf(m))(g[i.n]??={k:i.n,n:i.n,i:tile(bIc(i.n)),a:0}).a+=x==S.mi?i.a:0});return ordered('bill',Object.values(g),x=>x.k)},
  subs:()=>ordered('subs',SUBS.map(s=>({k:s.id,n:s.n,i:mark(s.n),a:s.a})),x=>x.k)};
 const SH={
- kd:x=>{const i=rec().items[x],t=!i.to?'out':i.int!=null?'loan':'save',g=!i.to?guess(t,i.n):acn(i.to)?i.to:'';return`<h2>${esc(i.n.trim()||'새 항목')}</h2><div class="kk">${seg([['out','지출'],['save','저축'],['loan','대출상환']],t,'kk')}</div><div id="kw" data-t="${t}"><p class="why" id="kh"></p>${fd('ka','이번 달에 낸 돈 (원금 + 이자)',i.a?won(i.a):'','data-r="f" inputmode="numeric" placeholder="0"')}${fd('ki','그중 이자',i.int!=null?won(i.int):'','data-r="f" inputmode="numeric" placeholder="0"')}<label class="fd sg"><small>쌓이는 자산</small><select id="kb"${i.to?' data-me="1"':''}>${[{id:'',n:'골라주세요'},...AC.filter(a=>a.n.trim()),{id:'+',n:'새 자산 만들기'}].map(a=>`<option value="${esc(a.id)}"${a.id==g?' selected':''}>${esc(a.n)}</option>`).join('')}</select></label><p class="cap" id="kr"></p></div>${two('저장')}`},
+ kd:x=>{const i=rec().items[x],t=typeOf(i),g=!i.to?guess(t,i.n):acn(i.to)?i.to:'';return`<h2>${esc(i.n.trim()||'새 항목')}</h2><div class="kk">${seg(Object.entries(KT),t,'kk')}</div><div id="kw" data-t="${t}"><p class="why" id="kh"></p>${i.n.trim()?'':fd('kx','이름','','maxlength="40"')}${i.a?'':fd('kz','한 달 금액','','data-r="f" inputmode="numeric" placeholder="0"')}${fd('ka','원금',t=='loan'?won(svOf(i)):'','data-r="f" inputmode="numeric" placeholder="0"')}${fd('ki','이자',t=='loan'?won(spOf(i)):'','data-r="f" inputmode="numeric" placeholder="0"')}<label class="fd sg"><small>쌓이는 자산</small><select id="kb"${i.to?' data-me="1"':''}>${[{id:'',n:'골라주세요'},...AC.filter(a=>a.n.trim()),{id:'+',n:'새 자산 만들기'}].map(a=>`<option value="${esc(a.id)}"${a.id==g?' selected':''}>${esc(a.n)}</option>`).join('')}</select></label><p class="cap" id="kr"></p></div>${two('저장')}`},
  memo:()=>`<h2>메모 붙여넣기</h2><p class="why">메모장 내용을 그대로 붙여넣으면 항목에 맞춰 채워요</p><textarea id="memo" aria-label="메모" placeholder="월급 3,000,000&#10;가스요금 50,000&#10;택시비 12,000" autocomplete="off" spellcheck="false">${esc(S.memo||'')}</textarea>${two('채우기')}`,
- ac:()=>`<h2>자산 편집<b id="acs"></b></h2><p class="why">눌러서 고치고, 왼쪽 손잡이를 끌어 순서를 바꿔요</p>${add('data-addac','자산 추가')}<div class="ol" data-ol="ac">${rows(acs().map(a=>({n:a.n,g:1,x:a.x,a:a.v,d:W.filter(w=>BOX[w]==a.id).map(w=>N[w]).join('·')+(W.some(w=>BOX[w]==a.id)?' 남은 돈이 쌓여요':''),r:'a'+a.x,ph:'자산 이름'})))}</div>${AC.length?`<h3>월급에서 남은 돈이 쌓이는 곳</h3>${W.map(w=>`<label class="row"><span>${esc(N[w])}</span><select data-box="${w}" aria-label="${esc(N[w])} 남은 돈이 쌓이는 통장">${opts(w)}</select></label>`).join('')}`:''}${two()}`,
+ ac:()=>`<h2>자산 편집<b id="acs"></b></h2><p class="why">눌러서 고치고, 왼쪽 손잡이를 끌어 순서를 바꿔요</p>${add('data-addac','자산 추가')}<div class="ol" data-ol="ac">${rows(acs().map(a=>({n:a.n,g:1,x:a.x,a:a.v,d:[a.off?'숨김':'',W.some(w=>BOX[w]==a.id)?W.filter(w=>BOX[w]==a.id).map(w=>N[w]).join('·')+' 남은 돈이 쌓여요':''].filter(Boolean).join(' · '),r:'a'+a.x,ph:'자산 이름'})))}</div>${AC.length?`<h3>월급에서 남은 돈이 쌓이는 곳</h3>${W.map(w=>`<label class="row"><span>${esc(N[w])}</span><select data-box="${w}" aria-label="${esc(N[w])} 남은 돈이 쌓이는 통장">${opts(w)}</select></label>`).join('')}`:''}${two()}`,
  o:k=>`<h2>순서 바꾸기${ORD[k].length?`<button class="tx" data-auto="${k}">금액 큰 순으로</button>`:''}</h2><p class="why">왼쪽 손잡이를 위아래로 끌어 옮기세요</p><div class="ol" data-ol="${k}">${OL[k]().map(x=>`<div class="row" data-k="${esc(x.k)}">${grip(x.k==x.n?x.k:x.n)}${x.i}<span>${esc(x.n)}</span></div>`).join('')}</div>${two()}`,
  in:()=>{const m=M[S.mi];return peek(`${m.m}월 월급`,who().map(w=>({n:N[w]+' 월급',a:m[w].sal,w})))},
  ext:id=>{const f=xAll().find(i=>i.id==id),i=f||{n:'',a:0,d:S.view=='log'&&S.mi<L?today(begin(M[S.mi].y,M[S.mi].m)):today(),ac:BOX[S.view=='log'&&S.seg!='all'?S.seg:P.me]};return`<h2>추가 입출금 ${f?'고치기':'적기'}${f?'<button class="tx del" data-xdel>삭제</button>':''}</h2><div class="fd sg"><small>종류</small>${seg([['out','출금'],['in','입금']],i.in?'in':'out','io')}</div>${fd('xa','금액',i.a?won(i.a):'','data-r="f" inputmode="numeric" placeholder="0"')}${fd('xn','이름',i.n,'placeholder="친구 결혼식" maxlength="40"')}${fd('xd','날짜',i.d,'type="date"')}<label class="fd sg"><small>통장</small><select id="xb">${[...AC.some(a=>a.id==i.ac)?[]:[{id:i.ac,n:'지운 자산'}],...AC].map(a=>`<option value="${esc(a.id)}"${a.id==i.ac?' selected':''}>${esc(a.n)}</option>`).join('')}</select></label><p class="cap">이 통장 잔액만 바뀌고, 월급으로 모은 돈은 그대로예요</p>${two('저장')}`},
@@ -285,7 +288,7 @@ const SH={
  cs:()=>`<h2>구독 ${SUBS.length}개를 비울까요?</h2><div class="row"><span>지워져요</span><b>구독 · 적어둔 계정</b></div><div class="row"><span>그대로예요</span><b>자산 금액 · 지난 기록</b></div>${CL.on?'<p class="why">함께 쓰는 폰에서도 지워져요</p>':''}<button class="wide gy" data-sheet="bk">먼저 백업하기</button>${two('비우기')}`,
  c:k=>{const m=M[S.mi];return peek(k||`${m.m}월에 쓴 돈`,who().flatMap(w=>m[w].items.filter(i=>spOf(i)&&(!k||cat(i)[0]==k)).map(i=>({n:i.n,a:spOf(i),w,d:[S.seg=='all'?N[w]:'',i.d,i.to?'이자':''].filter(Boolean).join(' ')}))).sort((a,b)=>b.a-a.a))},
  b:n=>{const l=M.flatMap((m,x)=>billsOf(m).filter(i=>i.n==n).map(i=>({n:`${m.y}년 ${m.m}월`,a:i.a,d:N[i.w],w:i.w,m:x}))).reverse();return`<h2>${esc(n)}</h2><p class="why">달마다 나온 금액이에요. 줄을 누르면 그달 정리에서 고칠 수 있어요</p>${look(l)}${two('닫기','')}`},
- bi:()=>{const l=[...new Set(M.flatMap(m=>W.flatMap(w=>m[w].items.filter(i=>!i.to&&(i.k!='once'||i.n in BILL||isBill(i))&&!i.sid&&i.n).map(i=>i.n))))];return`<h2>공과금으로 볼 항목</h2><p class="why">켜 둔 항목만 공과금 탭에 모아요</p>${l.map(n=>`<button class="row sw" data-bill="${esc(n)}" role="switch" aria-checked="${isBill({n,k:'vary'})}"><span>${esc(n)}</span><i></i></button>`).join('')}${two()}`},
+ bi:()=>{const l=[...new Set(M.flatMap(m=>W.flatMap(w=>m[w].items.filter(i=>!i.to&&(i.k!='once'||i.n in BILL||isBill(i))&&!i.sid&&i.n).map(i=>i.n))))];return`<h2>공과금으로 볼 항목</h2><p class="why">켜 둔 항목만 공과금 탭에 모아요</p>${l.map(n=>`<button class="row sw" data-bill="${esc(n)}" role="switch" aria-checked="${named(n).some(isBill)}"><span>${esc(n)}</span><i></i></button>`).join('')}${two()}`},
  s:x=>{const s=SUBS[x];return`<h2>${esc(s.n)}<b>${wo(s.a)}</b></h2><div class="row"><span>결제 명의</span><b>${esc(N[s.w])}</b></div><div class="row"><span>카드 결제일</span>${s.day?`<b>매달 ${s.day}일</b>`:`<button class="tx" data-sheet="se:${x}">적어두기</button>`}</div><button class="wide ac" data-sheet="k:${x}">계정</button>${two('닫기',`<button data-sheet="se:${x}">고치기</button>`)}`},
  se:x=>{const s=SUBS[x]||{n:'',a:0,w:P.me,day:0};return`<h2>${SUBS[x]?'구독 고치기':'구독 추가'}${SUBS[x]?`<button class="tx del" data-del="${x}">삭제</button>`:''}</h2>${fd('sn','이름',s.n,'placeholder="넷플릭스" maxlength="40"')}${fd('sa','한 달 금액',s.a?won(s.a):'','data-r="f" inputmode="numeric" placeholder="0"')}<div class="fd sg"><small>결제 명의</small>${seg(W.map(w=>[w,N[w]]),s.w,'own')}</div>${fd('sd','카드 결제일 (며칠)',s.day||'','inputmode="numeric" placeholder="15" maxlength="2"')}${two('저장')}`},
  k:x=>{const s=SUBS[x];return`<h2>${esc(s.n)} 계정</h2>${[['uid','아이디'],['pw','비밀번호']].map(([f,t])=>`<div class="fd ac2"><span><small>${t}</small><b>${!s[f]?'없어요':f=='pw'&&!S.show?'••••••••':esc(s[f])}</b></span>${f=='pw'&&s.pw?`<button data-eye>${S.show?'가리기':'보기'}</button>`:''}${s[f]?`<button data-copy="${f}">복사</button>`:''}</div>`).join('')}<p class="cap">이 폰에만 저장돼요</p>${two('닫기',`<button data-sheet="ke:${x}">고치기</button>`)}`},
@@ -297,12 +300,21 @@ let kind='',back='',via='';
 const state=()=>JSON.stringify([M,AC,SUBS,BOX,BILL,ORD]);
 function sheet(k){const i=k.indexOf(':'),a=i<0?k:k.slice(0,i),b=i<0?'':k.slice(i+1);if(a=='k'&&!SUBS[b].uid&&!SUBS[b].pw)return sheet('ke:'+b);if(kind!=k)S.show=false;kind=k;$('#toast').hidden=true;dlg.className=a;dlg.innerHTML=`<div class="sh" tabindex="-1" autofocus><i class="gr" aria-hidden="true"></i>${SH[a](b)}</div>`;dlg.setAttribute('aria-label',$('h2',dlg).firstChild.textContent);if(!dlg.open){back=state();dlg.showModal();dlg.scrollTop=0}live();tot()}
 const tot=()=>{const e=$('#acs');if(e)e.textContent=won(total())+'원';const h=$('#hf');if(h)h.textContent=won(sum(W,w=>calc(M[S.pm][w]).half));
- const k=$('#kw');if(k){const t=k.dataset.t,b=$('#kb'),a=num($('#ka').value),v=num($('#ki').value);$('#kh').textContent={out:'월급에서 빠져나가 쓴 돈이 돼요',save:'월급에서 빠지지만 없어지지 않고 자산에 쌓여요',loan:'원금은 자산에 쌓이고, 이자만 쓴 돈이 돼요'}[t];$('#kr').textContent=t=='loan'&&b.value&&a&&$('#ki').value&&v<=a?`원금 ${won(a-v)}원이 ${b.value=='+'?'새 자산':b.selectedOptions[0].text}에 쌓여요`:''}};
-/* 지출 · 저축 · 대출상환. 빠진 게 있으면 알려주고, 다 있으면 항목에 적어요 */
+ const k=$('#kw');if(k){const t=k.dataset.t,r=rec(),i=r.items[kind.slice(3)],a=num($('#ka').value)+num($('#ki').value);$('#kh').textContent={out:'월급에서 빠져나가 쓴 돈이 돼요',sub:i.k=='once'?'구독 탭에도 적히고, 다음 달부터는 고정지출에 나와요':'구독 탭에도 적혀요',bill:r.done?'공과금 탭에도 나와요':'이달 정리를 마치면 공과금 탭에도 나와요',save:'월급에서 빠지지만 없어지지 않고 자산에 쌓여요',loan:'원금은 자산에 쌓이고, 이자는 쓴 돈이 돼요'}[t];$('#kr').textContent=[t=='loan'&&a?`합쳐서 ${won(a)}원이 월급에서 빠져요`:'',i.sid&&t!='sub'?'구독 탭에서는 지워져요':''].filter(Boolean).join('. ')}};
+/* 고른 구분을 항목에 적어요. 빠진 게 있으면 알려주고 아무것도 바꾸지 않아요 */
 const MK=new Set;
-function putK(){const i=rec().items[kind.slice(3)],t=$('#kw').dataset.t,b=$('#kb'),A=$('#ka'),V=$('#ki'),a=num(A.value),v=num(V.value);if(t=='out'){delete i.to;delete i.int;return}
- if(t=='loan'){if(!a)return['낸 돈을 적어주세요',A];if(!V.value)return['이자를 적어주세요. 이자가 없으면 0을 적어요',V];if(v>a)return['이자가 낸 돈보다 많아요',V]}if(!b.value)return['쌓이는 자산을 골라주세요',b];
- if(b.value=='+'){const id='n'+Date.now();AC.push({id,n:i.n.trim()||'새 자산',b:0});MK.add(id);i.to=id}else i.to=b.value;if(t=='loan'){setv('i'+kind.slice(3),a);i.int=v}else delete i.int}
+function putK(){const x='i'+kind.slice(3),i=rec().items[kind.slice(3)],t=$('#kw').dataset.t,b=$('#kb'),A=$('#ka'),V=$('#ki'),X=$('#kx'),Z=$('#kz'),a=num(A.value),v=num(V.value),tab=t=='sub'||t=='bill',own=t=='save'||t=='loan';
+ if(tab&&X&&!X.value.trim())return['이름을 적어주세요',X];if(t=='sub'&&Z&&!num(Z.value))return['금액을 적어주세요',Z];
+ if(t=='loan'){if(!A.value||!a&&!v)return['원금을 적어주세요',A];if(!V.value)return['이자를 적어주세요. 이자가 없으면 0을 적어요',V]}if(own&&!b.value)return['쌓이는 자산을 골라주세요',b];
+ if(tab&&X)setn(x,X.value.trim());if(t=='sub'&&Z)setv(x,num(Z.value));if(i.sid&&t!='sub')unSub(i);
+ if(!own){delete i.to;delete i.int;if(t=='sub')toSub(i);else i.bl=t=='bill'?1:0;return}delete i.bl;
+ if(b.value=='+'){const id='n'+Date.now();AC.push({id,n:i.n.trim()||'새 자산',b:0});MK.add(id);i.to=id}else i.to=b.value;if(t=='loan'){setv(x,a+v);i.int=v}else delete i.int}
+/* 항목을 구독 탭에 적기. 이름이 같은 구독이 이미 있으면 새로 만들지 않고 이어요 */
+function toSub(i){/* 구독 탭에서 지운 구독이면 다시 골랐을 때만 새로 적어요 */if(i.sid&&(S.pm<L||SUBS.some(s=>s.id==i.sid)||!$('#kw').dataset.c))return;delete i.pct;delete i.hand;delete i.bl;const w=S.who,m=M[S.pm],n=i.n.trim();let s=SUBS.find(s=>s.w==w&&(s.n.trim()==n||s.i==n)&&!mate(s,m[w])),neu=!s;if(neu){/* 번호를 항목에서 따와서, 두 폰이 같은 항목을 골라도 구독은 하나예요 */const id='k'+(i.u??=nid());SUBS.push(s={id:id.length>28||SUBS.some(s=>s.id==id)?'n'+Date.now():id,n,a:i.a,w,day:0})}i.sid=s.id;if(S.pm==L){s.a=i.a;return}
+ /* 지난달에서 골랐으면 그달 구독 기록에도 적고, 이번 달 정리에도 넣어요 */
+ const l=m.subs??=[],e={id:s.id,n:s.n,a:i.a,w},x=l.findIndex(y=>y.id==s.id),r=M[L][w];x<0?l.push(e):l[x]=e;if(!neu||r.done)return;const j=r.items.find(j=>j.k!='once'&&!j.to&&!j.sid&&j.n.trim()==n);if(j){j.sid=s.id;s.a=j.a}else r.items.push(subIt(s))}
+/* 구독에서 빼기. 지난달이면 그달 기록만 고쳐요 */
+function unSub(i){const m=M[S.pm],id=i.sid;delete i.sid;if(S.pm==L){const x=SUBS.findIndex(s=>s.id==id);if(x>=0)SUBS.splice(x,1)}else if(m.subs)m.subs=m.subs.filter(s=>s.id!=id)}
 const restore=s=>{const[m,a,u,b,g,o]=JSON.parse(s);M.splice(0,M.length,...m);AC.splice(0,AC.length,...a);SUBS.splice(0,SUBS.length,...u);swap(BOX,b);swap(BILL,g);swap(ORD,o);L=M.length-1};
 /* 바깥을 누르거나 밀어서 닫으면 고친 대로 두고, 되돌릴 수 있게 알려줘요 */
 function out(){const k=kind.split(':')[0];if(k=='se'){const n=$('#sn').value.trim(),a=num($('#sa').value);if(n&&a)putSub();else if((n||a)&&!$('.warn',dlg))return save()}if(k=='ext'&&num($('#xa').value))putX();if(k=='kd'&&$('#kw').dataset.c&&putK()&&!$('.warn',dlg))return save();if(k=='ke')putAcct();if(k=='memo')S.memo=$('#memo').value;shut()}
@@ -368,6 +380,7 @@ document.addEventListener('click',e=>{if(e.target==dlg)return out();const b=e.ta
  else if(d.lk)CL.click(d.lk);
  else if(has('demo')){P.demo=false;draw(1)}
  else if(has('hide')){P.hide=!P.hide;draw(1);const h=$('[data-hide]');h.setAttribute('aria-checked',P.hide);h.offsetWidth;h.setAttribute('aria-checked',!P.hide);h.focus({preventScroll:true})}
+ else if(d.off){const a=AC.find(a=>a.id==d.off);if(a.off)delete a.off;else a.off=true;draw(1);$(`[data-off="${a.id}"]`)?.focus({preventScroll:true});toast(a.off?`${jo(a.n,'은','는')} 총자산에서 뺐어요`:`${jo(a.n,'을','를')} 총자산에 다시 넣었어요`)}
  else if(d.auto){ORD[d.auto]=[];sheet(kind)}
  else if(d.me){P.me=d.me;draw(1)}
  else if(d.who){S.who=d.who;draw()}
@@ -379,7 +392,7 @@ document.addEventListener('click',e=>{if(e.target==dlg)return out();const b=e.ta
  else if(d.add){const k=d.add;rec().items.push({n:'',a:0,k,d:'',nw:true});draw(1);$$(`[data-g=${k}] .nm`).at(-1).focus()}
  else if(d.rm){const s=state(),x=+d.rm.slice(1),n=(d.rm[0]=='a'?AC:rec().items)[x].n||'새 항목',sid=d.rm[0]=='i'&&rec().items[x].sid;if(d.rm[0]=='a')dropAcc(x);else rec().items.splice(x,1);if(dlg.open)sheet(kind);else{draw(1);toast(sid?`${jo(n,'은','는')} 이번 정리에서만 뺐어요`:`${jo(n,'을','를')} 지웠어요`,'되돌리기',undo(s))}}
  else if(has('addac')){AC.unshift({id:'n'+Date.now(),n:'',b:0,nw:true});sheet('ac');$('.nm',dlg).focus()}
- else if(d.bill){BILL[d.bill]=!isBill({n:d.bill,k:'vary'});b.setAttribute('aria-checked',BILL[d.bill])}
+ else if(d.bill){const l=named(d.bill);BILL[d.bill]=!l.some(isBill);for(const i of l)delete i.bl;b.setAttribute('aria-checked',BILL[d.bill])}
  else if(d.kk){const k=$('#kw'),s=$('#kb');for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o==b);k.dataset.t=d.kk;k.dataset.c=1;if(!s.dataset.me)s.value=guess(d.kk,rec().items[kind.slice(3)].n);$('.warn',dlg)?.remove();tot()}
  else if(d.own||d.io)for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o==b);
  else if(has('xdel')){const s=state(),id=kind.slice(4),i=xAll().find(i=>i.id==id);for(const m of M)m.ext=m.ext.filter(i=>i.id!=id);via='ok';shut();toast(`${jo(i.n,'을','를')} 지웠어요`,'되돌리기',undo(s))}
@@ -395,7 +408,7 @@ function finish(){const x=rec().items.findIndex(i=>i.nw&&i.n.trim()&&!i.a);if(x>
  tidy();const r=rec(),was=r.done,s=S.snap;S.snap='';r.done=true;for(const i of M[S.pm].ext)if(i.w==S.who&&i.wait){delete i.wait;if(!acn(i.ac))i.ac=BOX[i.w]}if(was){const c=state()!=s;go(S.from);if(c)toast('고친 내용을 저장했어요','되돌리기',undo(s))}else{S.mi=L;go('home');toast(`${N[S.who]} ${M[S.pm].m}월 정리를 저장했어요`,'백업하기',()=>sheet('bk'))}}
 function save(){const k=kind.split(':')[0],x=kind.split(':')[1];if(CL.has(k))return CL.save(k);
  if(k=='memo'){const s=back,r=fill($('#memo').value);if(!r)return $('#memo').value.trim()?warn('금액을 찾지 못했어요. 한 줄에 하나씩 "이름 금액"으로 적어주세요'):$('#memo').focus();via='ok';S.memo='';shut();return toast(`${r[0]}개를 채웠어요${r[1]?`. 새로운 ${r[1]}개는 일회성 지출에 넣었어요`:''}${r[2]?`. 들어온 돈 ${r[2]}개는 추가 입출금에 적었어요`:''}`,'되돌리기',undo(s))}
- if(k=='kd'){const e=putK();if(e){warn(e[0]);return e[1].focus()}via='ok';return shut()}
+ if(k=='kd'){const s=back,i=rec().items[x],o=i.sid,n=SUBS.length,e=putK();if(e){warn(e[0]);return e[1].focus()}via='ok';shut();if(o!=i.sid||SUBS.length>n)toast(i.sid?`${jo(i.n,'을','를')} 구독 탭에도 적었어요`:`${jo(i.n,'을','를')} 구독 탭에서 지웠어요`,'되돌리기',undo(s));return}
  if(k=='ext'){const s=back;if(!num($('#xa').value)){warn('금액을 적어주세요');return $('#xa').focus()}const i=putX(),t=!i.wait&&acn(i.ac);via='ok';shut();const m=M.find(m=>m.ext.includes(i));return toast(t?`${m==M[S.view=='log'?S.mi:L]?'':m.m+'월 · '}${t}${i.in?'에':'에서'} ${won(i.a)}원 ${i.in?'넣었어요':'뺐어요'}`:'저장했어요','되돌리기',undo(s))}
  if(k=='cs'){flush();const s=state(),n=SUBS.length;try{localStorage.setItem(OLD,JSON.stringify(dump()))}catch{}for(const x of SUBS){const r=M[L][x.w],i=mate(x,r);if(i&&!r.done)r.items.splice(r.items.indexOf(i),1)}SUBS.length=0;via='ok';shut();return toast(`구독 ${n}개를 비웠어요`,'되돌리기',undo(s))}
  if(k=='cl'){flush();const s=state(),v=acs().map(a=>a.v),m=M[L];try{localStorage.setItem(OLD,JSON.stringify(dump()))}catch{}for(const w of W)m[w]={sal:0,done:false,items:[],...(m[w].done||m[w].hold?{hold:true}:{})};AC.forEach((a,x)=>a.b=v[x]-moved(a));P.open=Object.keys(K);via='ok';shut();S.mi=L;go('home');return toast(`${m.m}월 월급 정리를 비웠어요`,'되돌리기',undo(s))}
@@ -429,7 +442,7 @@ let rn={};const setn=(r,v)=>{const x=+r.slice(1);if(r[0]=='a'){AC[x].n=v;return}
  const k=S.who+S.pm+r,b=ORD.bill;if(rn.k!=k||rn.v!=o||rn.s!=b.join('\n'))rn={k,o,l:[...b]};const l=[...rn.l],z=l.indexOf(rn.o);if(z>=0&&v&&!l.includes(v))l.splice(z,M.some(m=>W.some(w=>m[w].items.some(j=>j.n==rn.o)))?0:1,v);b.splice(0,b.length,...l);rn.v=v;rn.s=b.join('\n')};
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;$('#toast').hidden=true;
  if(d.name){const v=t.value.trim();if(v){const o=N[d.name];N[d.name]=v;for(const a of AC)if(a.n==o+' 통장')a.n=v+' 통장';t.closest('.li').querySelector('.ic').textContent=[...v][0];$(`[data-me=${d.name}]`).textContent=v}return persist()}
- if(d.nm){setn(d.nm,t.value);if(d.nm[0]=='a')for(const s of $$('[data-box]',dlg))s.innerHTML=opts(s.dataset.box);return persist()}if(!d.r)return;
+ if(d.nm){setn(d.nm,t.value);if(!dlg.open)live();if(d.nm[0]=='a')for(const s of $$('[data-box]',dlg))s.innerHTML=opts(s.dataset.box);return persist()}if(!d.r)return;
  const tail=t.value.length-t.selectionEnd,v=Math.min(num(t.value),99999999999);t.value=d.r=='f'&&!t.value?'':won(v);const p=Math.max(t.value.length-tail,0);t.setSelectionRange(p,p);if(t.parentNode.dataset.v!=null)t.parentNode.dataset.v=t.value;if(d.r!='f')setv(d.r,v);else if($('#kw'))$('#kw').dataset.c=1;if(d.r=='s')rec().items.forEach((i,x)=>{const e=i.pct&&!i.hand&&$(`[data-r=i${x}]`);if(e)e.value=e.parentNode.dataset.v=won(i.a)});live();tot();persist()});
 document.addEventListener('focusin',e=>{if(e.target.dataset?.r)setTimeout(()=>e.target.select(),0)});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT')e.target.blur()});
