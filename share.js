@@ -40,7 +40,7 @@ function shared(){ids();const d=JSON.parse(JSON.stringify({v:1,name:N,box:BOX,pa
 const lower=d=>{const o=JSON.parse(JSON.stringify(d)),t=m=>m.y*12+m.m;for(const m of o.months)m.ext=[];for(const{mo,...i}of o.ext||[])(o.months.find(m=>t(m)==mo)||o.months.at(-1)).ext.push(i);delete o.ext;return o};
 /* KP: 상대가 구독을 지웠다가 되돌려도 이 폰의 계정이 남게 기억해 둬요 */
 const KP=new Map;
-function apply(d,first){const{y,m}=M[S.mi],o=norm({...lower(d),me:P.me,hide:P.hide,bk:P.bk,said:P.said,demo:false,open:P.open});
+function apply(d,first){const{y,m}=M[S.mi],o=norm({...lower(d),me:P.me,hide:P.hide,bk:P.bk,stop:P.said,demo:false,open:P.open});
  /* 구독 계정은 이 폰에 적은 것을 그대로 둬요 */
  if(first)KP.clear();if(!P.demo&&!S.lost){for(const z of SUBS)KP.set(z.id,z);for(const s of o.subs){const z=KP.get(s.id);if(first&&z?.n!=s.n)continue;if(z?.uid)s.uid=z.uid;if(z?.pw)s.pw=z.pw}}
  put(o);

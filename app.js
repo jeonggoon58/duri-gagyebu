@@ -32,7 +32,7 @@ function norm(d){const T=(v,n=40)=>typeof v=='string'?v.slice(0,n):'',A=v=>Math.
  const seen=new Set,o={name:{j:T(d.name.j,12).trim()||'나',e:T(d.name.e,12).trim()||'짝꿍'},box:{j:I(d.box&&d.box.j),e:I(d.box&&d.box.e)},
   months:d.months.map(m=>({y:A(m.y),m:A(m.m),j:rec(m.j),e:rec(m.e),ext:(Array.isArray(m.ext)?m.ext:[]).slice(0,500).map(xt).filter(i=>i.a),...(Array.isArray(m.subs)?{subs:m.subs.map(sb).map(({id,n,a,w})=>({id,n,a,w}))}:{}),...(m.box&&Array.isArray(m.acc)?{box:{j:I(m.box.j),e:I(m.box.e)},acc:m.acc.slice(0,200).map(a=>({...Z({off:!!a.off}),id:I(a.id),n:T(a.n),b:A(a.b)})).filter(a=>a.id)}:{})})).filter(m=>m.y>2000&&m.y<2200&&m.m>0&&m.m<13&&!seen.has(m.y*12+m.m)&&seen.add(m.y*12+m.m)).sort((a,b)=>a.y*12+a.m-b.y*12-b.m),
   acc:d.acc.slice(0,200).map((a,x)=>({...Z({nw:!!a.nw,off:!!a.off}),id:I(a.id)||'a'+x,n:T(a.n),b:A(a.b)})),subs:(Array.isArray(d.subs)?d.subs:[]).slice(0,300).map(sb),bill:{},ord:{},
-  pref:{me:who(d.me),hide:!!d.hide,pay:D(d.payday)||25,bk:Math.max(0,Math.min(8e15,Math.trunc(+d.bk)||0)),said:/^[je]\d{4}-\d{1,2}$/.test(d.said)?d.said:'',demo:!!d.demo,open:Array.isArray(d.open)?Object.keys(K).filter(k=>d.open.includes(k)):['same','vary']}};
+  pref:{me:who(d.me),hide:!!d.hide,pay:D(d.payday)||25,bk:Math.max(0,Math.min(8e15,Math.trunc(+d.bk)||0)),said:/^[je]\d{4}-\d{1,2}$/.test(d.stop)?d.stop:'',demo:!!d.demo,open:Array.isArray(d.open)?Object.keys(K).filter(k=>d.open.includes(k)):['same','vary']}};
  if(!o.months.length)throw'백업 내용이 아니에요';
  for(const k in d.bill||{})o.bill[T(k)]=!!d.bill[k];
  for(const k in ORD)o.ord[k]=[...new Set((d.ord&&Array.isArray(d.ord[k])?d.ord[k]:[]).slice(0,300).map(x=>T(x)))];
@@ -43,7 +43,7 @@ function norm(d){const T=(v,n=40)=>typeof v=='string'?v.slice(0,n):'',A=v=>Math.
  return up(o)}
 const swap=(o,n)=>{for(const k in o)delete o[k];Object.assign(o,n)};
 function put(o){swap(N,o.name);swap(BOX,o.box);swap(BILL,o.bill);swap(ORD,o.ord);M.splice(0,M.length,...o.months);AC.splice(0,AC.length,...o.acc);SUBS.splice(0,SUBS.length,...o.subs);Object.assign(P,o.pref);fixBox();for(const m of M)for(const i of m.ext)if(!i.ac)i.ac=BOX[i.w];roll();S.mi=S.pm=L;S.who=P.me}
-const dump=()=>(ids(),{v:1,name:N,box:BOX,payday:P.pay,me:P.me,hide:P.hide,bk:P.bk,said:P.said,demo:P.demo,open:P.open,months:M,acc:AC,subs:SUBS,bill:BILL,ord:ORD});
+const dump=()=>(ids(),{v:1,name:N,box:BOX,payday:P.pay,me:P.me,hide:P.hide,bk:P.bk,stop:P.said,demo:P.demo,open:P.open,months:M,acc:AC,subs:SUBS,bill:BILL,ord:ORD});
 
 /* ── 이 폰에 저장 ── 고칠 때마다 저절로 저장해요. 둘이 함께 쓰기를 연결했을 때만 잠가서 보관함에 보내요(share.js) */
 const KEY='duri-gagyebu.v1',OLD='duri-gagyebu.before';let last='',tm,bad=false,asked=false;
@@ -184,7 +184,7 @@ const UI={
 /* 처음 들어오는 화면 (share.js) */
 start:()=>CL.page(),
 /* 앱이 먼저 물어보는 화면 */
-ask:()=>`<div class="page ask"><div>${tile('cal')}<h1>월급 정리는 하셨나요?</h1></div><button class="go" data-ask="pay">${M[L].m}월 월급 정리</button><button class="go soft" data-ask="later">나중에 할게요</button><button class="wide" data-ask="said">이미 했어요</button></div>`,
+ask:()=>{const m=M[L].m,pay=`<button class="go" data-ask="pay">${m}월 월급 정리</button>`;return`<div class="page ask"><div>${tile('cal')}`+(S.sure==ymL()?`<h1>앱에는 아직<br>${m}월 정리가 없어요</h1><p>${m}월에는 그만 물어볼까요?</p></div><button class="back" data-ask="back" aria-label="뒤로">${line('M10 3L2 12l8 9','',12,2.3)}</button>${pay}<button class="go soft" data-ask="stop">네, 그만 물어보세요</button><i class="wide"></i>`/* 두 번 눌려도 '그만'이 눌리지 않게 아래 칸은 비워 둬요 */:`<h1>월급 정리는 하셨나요?</h1></div>${pay}<button class="go soft" data-ask="later">나중에 할게요</button><button class="wide" data-ask="said">이미 했어요</button>`)+'</div>'},
 home(){const at=S.mi,now=at==L,m=M[at],me=P.me,ot=me=='j'?'e':'j',mine=m[me].done,both=mine&&m[ot].done,got=sum(done(m),w=>calc(m[w]).kept),all=totalAt(at),df=at?all-totalAt(at-1):null;
  const say=!now?df==null?'':Math.abs(df)<1e4?'지난달과 비슷해요':`지난달보다 <b>${wm(df)}만원</b> ${df>0?'늘었어요':'줄었어요'}`:both?`이번 달 월급에서 <b>${wo(Math.abs(got))}</b> ${got<0?'줄었어요':'모았어요'}`:mine?`${esc(N[ot])} 월급이 아직 빠져 있어요`:m[ot].done?`${esc(N[me])} 월급이 아직 빠져 있어요`:`${m.m}월 월급을 정리할 차례예요`;
  const late=!now?[]:M.flatMap((x,i)=>i<L?W.filter(w=>!x[w].done).map(w=>[i,w]):[]).slice(-3);
@@ -251,7 +251,7 @@ function draw(keep){/* 월급날이 되면 다음 화면을 그릴 때 새 달�
 function render(){document.startViewTransition&&!calm&&S.ready?document.startViewTransition(()=>draw()):draw();S.ready=1}
 /* 총자산이 바뀐 만큼만 숫자가 올라가요 */
 let raf;function count(){const to=total(),from=S.shown||to,el=$('[data-tot]'),pt=v=>el.textContent=wo(v);S.shown=to;cancelAnimationFrame(raf);pt(to);if(calm||P.hide||from==to)return;pt(from);const t0=performance.now()+260,f=t=>{const x=Math.min(Math.max((t-t0)/1100,0),1);pt(from+(to-from)*(1-(1-x)**4));if(x<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
-function go(v,push=1){if(v=='home'&&!/pay|set/.test(S.view))S.mi=L;S.view=v;if(push)try{history.pushState({v},'','#'+v)}catch{}render()}
+function go(v,push=1){S.sure='';if(v=='home'&&!/pay|set/.test(S.view))S.mi=L;S.view=v;if(push)try{history.pushState({v},'','#'+v)}catch{}render()}
 const undo=s=>()=>{restore(s);draw(1)};
 /* 이미 끝낸 정리를 고치고 나가면 고친 대로 두고, 되돌릴 수 있게 알려줘요 */
 function leave(){if(S.view!='pay')return;tidy();const s=S.snap;if(s&&M[S.pm][S.who].done&&state()!=s)toast('고친 대로 저장했어요','되돌리기',undo(s));S.snap=''}
@@ -379,7 +379,8 @@ document.addEventListener('click',e=>{if(e.target==dlg)return out();const b=e.ta
  else if(has('cancel')){via='x';S.memo='';if(!/^(im|bk)/.test(kind))restore(back);shut()}
  else if(has('ok'))save();
  else if(d.tab){if(d.tab==S.view)scrollTo({top:0,behavior:calm?'auto':'smooth'});else{S.mi=L;S.more=false;go(d.tab)}}
- else if(d.ask){S.day=today();S.view='home';S.mi=L;if(d.ask=='pay')return pay(P.me,L);if(d.ask=='said'){P.said=ymL();CL.said()}go('home');if(d.ask=='said')toast(`${M[L].m}월에는 다시 묻지 않을게요`)}
+ else if(d.ask=='said'||d.ask=='back'){S.sure=d.ask=='said'?ymL():'';render()}
+ else if(d.ask){S.day=today();S.view='home';S.mi=L;if(d.ask=='pay')return pay(P.me,L);if(d.ask=='stop'){P.said=ymL();CL.said()}go('home');if(d.ask=='stop')toast(`${M[L].m}월에는 다시 묻지 않을게요`)}
  else if(d.pay)pay(d.pay,+(d.m??L));
  else if(has('back')){leave();go(S.view=='set'?'home':S.from)}
  else if(has('set'))go('set');
