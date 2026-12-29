@@ -1,11 +1,11 @@
 /* ── 둘이 함께 쓰기 ──
-   두 폰이 보관함 하나를 같이 봐요. 내용은 보내기 전에 둘만 아는 암호로 잠가서, 보관함에는 읽을 수 없는 글자만 남아요.
-   보관함 주소와 로그인은 이 파일에 적지 않아요. 폰마다 한 번 넣고, 그 폰에만 남아요. */
+   두 폰이 보관함 하나를 같이 봐요. 내용은 보내기 전에 폰에만 있는 열쇠로 잠가서, 보관함에는 읽을 수 없는 글자만 남아요.
+   한 폰이 공유 코드를 만들면, 다른 폰이 그 코드로 열쇠를 받아 들어와요. 코드는 하루가 지나면 쓸 수 없어요. */
 const CL=(()=>{
 const CK='duri-gagyebu.cloud',BK='duri-gagyebu.base',ITER=600000,off=!!window.NOSHARE||!window.crypto?.subtle;
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},keep=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch{throw'disk'}};
 /* C: 연결 정보, B: 마지막으로 맞춘 내용 {t,d} */
-let C=off?null:read(CK),B=off?null:read(BK),F={},tok='',texp=0,busy=false,again=false,ok=0,err='',tm;
+let C=off?null:read(CK),B=off?null:read(BK),F={},tok='',texp=0,busy=false,again=false,pend=false,mk=null,ok=0,err='',tm;
 
 /* ── 두 폰의 내용 합치기 ── 마지막으로 맞춘 내용(b)과 견줘서 이 폰(l)과 다른 폰(r)이 고친 것을 모두 살려요. 같은 칸이면 이 폰 것 */
 const can=v=>Array.isArray(v)?v.map(can):v&&typeof v=='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,can(v[k])])):v;
@@ -21,8 +21,8 @@ function merge(b,l,r,k){if(eq(l,r))return l;
  return l}
 function list(b,l,r,k){const id=ID[k],map=a=>new Map(a.map(i=>[id(i),i])),X=map(b),Y=map(l),Z=map(r),out=new Map;
  for(const i of new Set([...Y.keys(),...Z.keys()])){const x=X.get(i),y=Y.get(i),z=Z.get(i);
-  /* 한쪽이 지웠어도 다른 쪽이 고쳤으면 남겨요 */
-  if(y&&z)out.set(i,merge(x,y,z,''));else if(k=='months'||!x||!eq(x,y||z))out.set(i,y||z)}
+  /* 한쪽이 지웠어도 다른 쪽이 고쳤으면 남겨요. 새 달이 열려 저절로 옮겨진 것(mo)은 고친 게 아니에요 */
+  if(y&&z)out.set(i,merge(x,y,z,''));else if(k=='months'||!x||!eq(x,'mo'in x?{...y||z,mo:x.mo}:y||z))out.set(i,y||z)}
  const seq=(a,q)=>a.map(id).filter(i=>q.has(i)).join(' '),[p,q]=seq(l,X)!=seq(b,Y)?[l,r]:[r,l],ks=p.map(id).filter(i=>out.has(i));
  q.map(id).forEach((i,n,a)=>{if(!out.has(i)||ks.includes(i))return;let w=n-1;while(w>=0&&!ks.includes(a[w]))w--;ks.splice(w<0?0:ks.indexOf(a[w])+1,0,i)});
  if(k=='months')ks.sort((a,b)=>a-b);return ks.map(i=>out.get(i))}
@@ -51,30 +51,35 @@ const TE=new TextEncoder,AD=TE.encode('duri-gagyebu/1'),b64=u=>{let r='';for(con
 async function derive(w,s,i){return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(s),iterations:i},await crypto.subtle.importKey('raw',TE.encode(w.normalize('NFKC').trim()),'PBKDF2',false,['deriveBits']),256))}
 const aes=k=>crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['encrypt','decrypt']);
 async function seal(o,k){const iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AD},await aes(k),TE.encode(JSON.stringify(o)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u)}
-async function unseal(c,k){let o;try{const u=un(c);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:AD},await aes(k),u.slice(12))))}catch{throw'key'}if(o.v>3)throw'new';if(o.d)up(o.d);return o}
+async function unseal(c,k){let o;try{const u=un(c);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:AD},await aes(k),u.slice(12))))}catch{throw'key'}if(o.v>3&&!o.to)throw'new';if(o.d)up(o.d);return o}
 
 /* ── 보관함과 주고받기 ── */
 async function call(u,o={}){const a=new AbortController,t=setTimeout(()=>a.abort(),20000);try{const r=await fetch(u,{...o,signal:a.signal,cache:'no-store'});let j=null;try{j=await r.json()}catch{}return{s:r.status,j,e:j?.error?.status||'',m:String(j?.error?.message||'')}}catch{throw'net'}finally{clearTimeout(t)}}
 const busyErr=r=>r.s==429||r.s>=500;
 function signed(r){tok=r.idToken||r.id_token;texp=Date.now()+(+(r.expiresIn||r.expires_in)||3600)*1000}
-async function login(c,e,p){const r=await call('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(c.k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p,returnSecureToken:true})});
- if(r.s==200&&r.j?.refreshToken){signed(r.j);return r.j.refreshToken}
- if(/TOO_MANY/.test(r.m))throw'many';if(/INVALID_LOGIN|EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_EMAIL|MISSING_/.test(r.m))throw'pass';if(/DISABLED/.test(r.m)&&/USER/.test(r.m))throw'pass';throw busyErr(r)?'net':'code'}
+/* 예전 방식(이메일 로그인)으로 이어 둔 폰은 공유 코드를 만들 때까지 그대로 맞춰요 */
 async function token(c){if(tok&&Date.now()<texp-60000)return tok;
  const r=await call('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(c.k),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(c.rt)});
  if(r.s==200&&r.j?.id_token){signed(r.j);if(r.j.refresh_token&&r.j.refresh_token!=c.rt){c.rt=r.j.refresh_token;if(c==C)keep(CK,C)}return tok}throw/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(r.m)?'login':busyErr(r)?'net':'code'}
 async function box(c,q,o={},n=0){const r=await call(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.p)}/databases/(default)/documents/homes/main${q}`,{...o,headers:{...o.body?{'Content-Type':'application/json'}:{},Authorization:'Bearer '+await token(c)}});
  if(r.s==401){if(n)throw'login';tok='';return box(c,q,o,1)}if(r.s==403)throw'deny';if(busyErr(r))throw'net';return r}
-async function get(c,q=''){const r=await box(c,q);if(r.s==404)return null;if(r.s!=200||!r.j?.updateTime)throw'code';const f=r.j.fields||{};return{t:r.j.updateTime,c:f.c?.bytesValue,s:f.s?.bytesValue,i:+f.i?.integerValue}}
+/* 코드로 이은 폰의 보관함. r 집 번호, a 비밀 글자, key 여는 열쇠. 열쇠는 보내지 않아요 */
+const PU='https://duri-alarm.jeonggoon58.workers.dev',cred=async c=>'Bearer '+(c.r?c.r+'.'+c.a:await token(c));
+async function room(c,p,o){const body=JSON.stringify(o),r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',...c?{Authorization:await cred(c)}:{}},body,keepalive:body.length<60000});
+ if(r.j?.error=='full')throw'full';if(busyErr(r))throw'net';if(r.j?.error=='who')throw'deny';if(r.s==403)throw'net';if(r.s==413)throw'big';if(!r.j||![200,404,409].includes(r.s))throw'code';return r}
+async function get(c,q=''){if(c.r){const r=await room(c,'/get',q?{peek:1}:{});if(r.s==404)return null;if(!r.j.t)throw'code';return{t:r.j.t,c:r.j.d}}
+ const r=await box(c,q);if(r.s==404)return null;if(r.s!=200||!r.j?.updateTime)throw'code';const f=r.j.fields||{};return{t:r.j.updateTime,c:f.c?.bytesValue,s:f.s?.bytesValue,i:+f.i?.integerValue}}
 /* 내가 본 뒤에 다른 폰이 고쳤으면 쓰지 않고 ''을 돌려줘요 */
-async function write(c,d,t,w){const x=await seal({v:3,by:P.me,d,w},c.key);if(x.length>1e6)throw'big';const body=JSON.stringify({fields:{c:{bytesValue:x},s:{bytesValue:c.s},i:{integerValue:String(c.i)},v:{integerValue:'1'}}});
+async function write(c,d,t,w,z,to){const x=await seal({v:to?4:3,by:P.me,d,w,...to?{to}:{}},c.key);if(x.length>1e6)throw'big';
+ if(c.r){const r=await room(c,t?'/put':'/new',{d:x,...t?{t}:z});if(r.s!=200)return'';if(!r.j.t)throw'code';if(z)z.until=r.j.until;return r.j.t}
+ const body=JSON.stringify({fields:{c:{bytesValue:x},s:{bytesValue:c.s},i:{integerValue:String(c.i)},v:{integerValue:'1'}}});
  const r=await box(c,'?currentDocument.'+(t?'updateTime='+encodeURIComponent(t):'exists=false'),{method:'PATCH',body,keepalive:body.length<60000});
  if(r.s==200&&r.j?.updateTime)return r.j.updateTime;if(r.s==409||r.s==404&&t||/FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(r.e))return'';throw'code'}
 
 /* ── 알림 ── 보내는 곳에는 누가 몇 월의 무엇을 고쳤는지와 정리를 마쳤는지만 알려요. 금액과 항목 이름은 보내지 않아요 */
-const PU='https://duri-alarm.jeonggoon58.workers.dev',bells='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const bells='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 let ringing=false,due=null;
-const ask=async(c,p,o)=>{const r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token(c)},body:JSON.stringify({id:c.id,who:P.me,...o}),keepalive:true});if(r.s!=200||!r.j)throw'net';return r.j};
+const ask=async(c,p,o)=>{const r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:await cred(c)},body:JSON.stringify({id:c.id,who:P.me,...o}),keepalive:true});if(r.s!=200||!r.j)throw'net';return r.j};
 const ymOf=d=>{const m=d.months.at(-1);return m.y+'-'+m.m};
 /* 보관함과 똑같을 때만, 이달 정리를 마쳤는지와 그 내용이 언제 것인지 */
 const where=()=>{const l=shared(),m=l.months.at(-1);return!err&&ok&&B?.t&&eq(l,B.d)?{ym:ymOf(l),j:!!m.j.done,e:!!m.e.done,d:l.payday||25,t:Date.parse(B.t.slice(0,19)+'Z')||0}:undefined};
@@ -103,10 +108,10 @@ async function bell(){if(ringing)return;const c=C;if(belled()){delete c.n;keep(C
 const still=()=>!dlg.open&&S.view!='pay',undoing=()=>!$('#toast').hidden&&!!$('#toast button'),typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName),calmNow=()=>still()&&!dg&&!undoing()&&!typing();
 const kick=(ms=700)=>{if(!C)return;clearTimeout(tm);tm=setTimeout(()=>sync(),ms)};
 async function sync(quick){if(!C||!still())return;if(busy){again=true;return}busy=true;const c=C,e0=err;
- try{for(let n=0;n<5;n++){/* 이 폰 내용이 예시거나 깨졌으면 합치지 않고 보관함 것을 그대로 받아요 */const raw=P.demo||S.lost;
-   if(!quick||n||!B||raw||B.p){const h=await get(c,'?mask.fieldPaths=v');if(c!=C)return;
+ try{for(let n=0;n<5;n++){/* 이 폰 내용이 예시거나 깨졌으면 합치지 않고 보관함 것을 그대로 받아요 */const raw=P.demo||S.lost;let to;
+   if(!quick||n||!B||raw||B.p||B.t=='-'){const h=await get(c,'?mask.fieldPaths=v');if(c!=C)return;
     if(!h){if(!B||raw)throw'code';B={...B,t:''}}
-    else if(raw||!B||h.t!=B.t){const r=await get(c);if(c!=C)return;if(!r)continue;if(r.s!=c.s||r.i!=c.i)throw'key';const o=await unseal(r.c,c.key);if(c!=C)return;
+    else if(raw||!B||h.t!=B.t){const r=await get(c);if(c!=C)return;if(!r)continue;if(r.s!=c.s||r.i!=c.i)throw'key';const o=await unseal(r.c,c.key);if(c!=C)return;to=o.to;
      if(!calmNow()){again=true;return}
      /* 보냈는데 답을 못 받은 것이 들어가 있으면, 그것까지 맞춘 것으로 봐요 */
      const l=shared(),mine=B&&!raw&&B.p&&o.w?.[c.id]==B.p.n;if(mine)tell(c,B.d,B.p.d);const b=B&&!raw&&grow(mine?B.p.d:B.d),g=b?grow(o.d):o.d;
@@ -114,67 +119,94 @@ async function sync(quick){if(!C||!still())return;if(busy){again=true;return}bus
      /* 합친 내용을 먼저 저장하고, 맞춘 표시는 그다음에. 중간에 꺼져도 잃는 게 없어요 */
      if(!eq(d,l)){try{apply(d)}catch(e){B=was;throw e}draw(1);toast(`${o.by&&o.by!=P.me?N[o.by]+' 님이':'다른 폰에서'} 고친 내용을 가져왔어요`)}
      keep(BK,B)}}
+   /* 상대 폰이 새 보관함으로 옮겼으면 따라가요. 옮길 때의 내용을 맞춘 기준으로 삼아서 이 폰에만 적은 것도 남아요 */
+   if(to&&!c.r){C={r:to.r,a:to.a,key:to.k,id:nid(),...c.n?{n:1}:{},...c.f?{f:1}:{}};B={t:'-',d:B.d,w:{}};tok='';mk=null;keep(BK,B);keep(CK,C);if(C.n)ring(C).catch(()=>{});kick(0);return}
    if(!still())break;const l=shared();if(B.t&&eq(l,B.d)){if(c.f){delete c.f;keep(CK,c)}break}
    const w={...B.w,[c.id]:nid()};const was=B.d;B={...B,p:{d:l,n:w[c.id]}};keep(BK,B);due=early=>tell(c,was,l,early);if(document.hidden){due(1);due=null}const t=await write(c,l,B.t,w),tl=due;due=null;if(c!=C)return;if(!t)continue;if(tl)tl();else if(c.told){delete c.told;keep(CK,c)}
    B={t,d:l,w};keep(BK,B);if(c.f){delete c.f;keep(CK,c)}if(eq(shared(),B.d))break}
   ok=Date.now();err=''}
  catch(e){err=typeof e=='string'?e:'code'}
  finally{busy=false;due=null;if(again){again=false;kick(2500)}show(e0!=err)}}
-const ST={net:'인터넷이 연결되면 맞출게요',login:'다시 로그인해 주세요',key:'잠금 암호가 바뀌었어요. 새 암호를 적어 주세요',deny:'이 로그인으로는 보관함을 볼 수 없어요',new:'앱을 완전히 닫았다가 다시 열어 주세요',disk:'이 폰에 저장할 자리가 없어요',big:'내용이 너무 많아서 보낼 수 없어요',code:'보관함에 연결하지 못했어요. 잠시 뒤에 다시 맞출게요'};
+const OLDC='상대 폰에서 공유 코드를 받아 넣으면 다시 이어져요',ST={net:'인터넷이 연결되면 맞출게요',login:OLDC,key:OLDC,deny:OLDC,new:'앱을 완전히 닫았다가 다시 열어 주세요',disk:'이 폰에 저장할 자리가 없어요',big:'내용이 너무 많아서 보낼 수 없어요',code:'보관함에 연결하지 못했어요. 잠시 뒤에 다시 맞출게요'};
 const stat=()=>{if(err)return ST[err]||ST.code;if(!ok)return'맞추는 중이에요';const d=new Date(ok);return Date.now()-ok<60000?'방금 맞췄어요':`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}에 맞췄어요`};
 const show=ch=>{const e=$('#cst');if(e)e.textContent=stat();if(ch&&(S.view=='home'||S.view=='set')&&still()&&!dg&&!typing())draw(1)};
 const stuck=()=>C&&/^(login|key|deny|new|big|disk)$/.test(err);
 /* 홈 화면: 손을 봐야 할 때만 알려요 */
-const notice=()=>stuck()?`<section class="card"><h2>함께 쓰기가 멈췄어요</h2><p class="why">${ST[err]}</p>${err=='login'||err=='deny'?'<button class="wide ac" data-sheet="lk1">다시 로그인</button>':err=='key'?'<button class="wide ac" data-sheet="lk2">암호 적기</button>':''}</section>`:'';
+const notice=()=>stuck()?`<section class="card"><h2>함께 쓰기가 멈췄어요</h2><p class="why">${ST[err]}</p>${ST[err]==OLDC?'<button class="wide ac" data-lk="in">공유 코드 입력하기</button><button class="wide gy" data-lk="new">공유 코드 만들기</button>':''}</section>`:'';
+
+/* ── 공유 코드 ── 숫자 12자리. 코드로 만든 번호만 보내고, 코드 자체는 보내지 않아요 */
+const url=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),opp=w=>w=='j'?'e':'j';
+const newCode=()=>[...crypto.getRandomValues(new Uint32Array(12))].map(n=>n%10).join(''),nice=n=>n.replace(/(\d{4})(?=\d)/g,'$1 ');
+/* 받은 글을 통째로 붙여넣어도 코드만 골라요 */
+const digits=t=>{t=t.normalize('NFKC');return(t.match(/\d{4}[ -]?\d{4}[ -]?\d{4}/)?.[0]??t).replace(/\D/g,'').slice(0,12)};
+async function lock(n){const m=await derive(n,b64(TE.encode('duri-gagyebu/code/1')),ITER),h=async s=>crypto.subtle.digest('SHA-256',TE.encode(s+m));return{i:url(await h('id:')),k:b64(await h('key:'))}}
+const pass=async(c,n,w)=>{const{i,k}=await lock(n);return{i,c:await seal({v:3,r:c.r,a:c.a,k:c.key,w},k)}};
+const fresh=()=>({r:url(rnd(16)),a:url(rnd(32)),key:b64(rnd(32)),id:nid()});
+/* 새 보관함에 올리기. 올렸는데 답을 못 받았던 거면, 들어가 있는 것에 이어요 */
+async function open(c,d,n,w){const z=await pass(c,n,w),t=await write(c,d,'',{},z);let r={t,d,w:{}};
+ if(!t){const g=await get(c);if(!g)throw'net';const o=await unseal(g.c,c.key);r={t:g.t,d:o.d,w:o.w};z.until=(await room(c,'/code',{i:z.i,c:z.c})).j.until}
+ c.inv={n,i:z.i,w,until:z.until};return r}
+/* 처음 시작하는 가계부: 이번 달과 두 사람의 통장만 있어요 */
+function blank(n){const d=new Date,t=d.getFullYear()*12+d.getMonth()-(d.getDate()<25),r=()=>({sal:0,done:false,items:[]}),e='짝꿍';
+ return{v:1,name:{j:n,e},box:{j:'a1',e:'a2'},payday:25,months:[{y:Math.floor(t/12),m:t%12+1,j:r(),e:r()}],acc:[{id:'a1',n:n+' 통장',b:0},{id:'a2',n:e+' 통장',b:0}],subs:[],bill:{},ord:{log:[],bill:[],subs:[]},ext:[]}}
+
+/* ── 처음 들어오는 화면 ── 코드 → 이름 → 입장 */
+const first=()=>!off&&!C&&P.demo&&!S.lost&&(!Q.has('frame')||Q.has('start')),view=v=>v=='start'&&(off||C&&!F.in)?'home':first()?'start':v;
+/* 아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로라서, 홈 화면에 먼저 추가해야 해요 */
+const safari=()=>(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches;
+const kakao=()=>/KAKAOTALK/i.test(navigator.userAgent),here=()=>location.href.split(/[?#]/)[0];
+const add=()=>!P.demo||!safari()?'':`<section class="card"><h2>홈 화면에 먼저 추가해 주세요</h2>${kakao()?`<p class="why">카카오톡 안에서는 추가할 수 없어서 사파리로 열어야 해요</p><a class="wide ac" href="kakaotalk://web/openExternal?url=${encodeURIComponent(here())}">사파리로 열기</a>`:`<p class="why">사파리의 공유 버튼에서 '홈 화면에 추가'를 누르고, 새로 생긴 아이콘으로 열어 주세요</p>`}</section>`;
+const top=t=>`<div class="top${t?' st':''}">${t?`<button class="back" data-lk="back" aria-label="뒤로">${line('M10 3L2 12l8 9','',12,2.3)}</button>`:'<span class="logo">둘이가계부</span>'}</div>`,ent=(h,p,b,t,k)=>`<section class="card ent"><h1>${h}</h1>${p?`<p class="why">${p}</p>`:''}${b}<p class="warn" role="alert" hidden></p><button class="go" data-lk="${k}">${t}</button></section>`;
+const PAGE={
+ code:()=>`${top(!first())}${add()}
+ ${ent('공유 코드를 입력해 주세요','',`<label class="fd"><small>상대에게 받은 숫자 12자리</small><input id="sc" inputmode="numeric" autocomplete="off" maxlength="600" placeholder="0000 0000 0000" value="${nice(F.n||'')}"></label>`,'다음','next')}
+ ${P.demo?`<section class="card"><h2>먼저 시작하는 사람인가요?</h2><button class="wide ac" data-lk="make">새 코드 만들기</button></section><button class="wide" data-sheet="im">백업 불러오기</button>`:''}`,
+ make:()=>top(1)+ent('새 코드가 나왔어요','입장한 뒤에 상대에게 보내면 돼요',`<p class="code">${nice(F.n)}</p>`,'다음','name'),
+ name:()=>top(1)+ent('이름을 적어 주세요',F.o?`${esc(F.o.d.name[opp(F.w)])} 님의 가계부에 들어가요${P.demo?'':'. 지금 이 폰에 적힌 내용은 사라지고 함께 쓰는 내용으로 바뀌어요'}`:'',`<label class="fd"><small>내 이름</small><input id="sn" autocomplete="off" maxlength="8" enterkeyhint="done" value="${esc(F.me??(F.o&&F.o.d.name[F.w]!='짝꿍'?F.o.d.name[F.w]:''))}"></label>`,'입장하기','enter')};
+const page=()=>`<div class="page">${PAGE[F.st||'code']()}</div>`;
+const tell2=t=>{const e=$('.ent .warn');if(e){e.textContent=t;e.hidden=!t}};
+/* 기다리는 동안 단추를 막고, 안 되면 까닭을 알려요 */
+async function work(b,f,no=tell2){if(pend)return;pend=true;const t=[...b.childNodes];b.disabled=true;b.textContent='잠시만요';no==tell2&&no('');try{await f()}catch(e){no(SAY[e]||SAY.code)}finally{pend=false;if(b.isConnected){b.disabled=false;b.replaceChildren(...t)}}}
+const rest=async()=>{while(busy)await new Promise(f=>setTimeout(f,150))};
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='sn')F.me=t.value;if(t.id!='sc')return;const k=t.value.slice(0,t.selectionEnd).replace(/\D/g,'').length,end=t.selectionEnd==t.value.length;F.n=digits(t.value);t.value=nice(F.n);const p=end?t.value.length:nice(F.n.slice(0,k)).length;t.setSelectionRange(p,p);tell2('')});
+const next=b=>{if((F.n||'').length<12)return tell2('숫자 12자리를 모두 적어 주세요');const n=F.n;return work(b,async()=>{await rest();if(C&&!C.r){await sync();await rest()}const{i,k}=await lock(n),r=await room(null,'/join',{i});if(r.s!=200)throw'gone';const z=await unseal(r.j.c,k),c={r:z.r,a:z.a,key:z.k,id:nid(),inv:{n,i,w:z.w,until:r.j.until}};if(C?.r==c.r){F={};go('home');return toast('이미 함께 쓰고 있어요')}if(C&&!C.r&&!err)throw'newer';const g=await get(c);if(!g)throw'gone';F={in:1,st:'name',n,c,o:await unseal(g.c,c.key),t:g.t,w:z.w=='j'?'j':'e'};draw()})};
+/* 이 폰을 보관함에 이어요. z: 보관함에 있는 내용 */
+function land(c,z,me,n){const p={...P},o=C;try{localStorage.setItem(OLD,JSON.stringify(dump()))}catch{}if(o?.n)c.n=1;B=z;C=c;P.me=me;try{apply(z.d,1)}catch(e){C=B=null;keep(CK);keep(BK);Object.assign(P,p);throw e}if(N[me]!=n)rename(me,n);keep(BK,B);keep(CK,C);ok=Date.now();err='';F={};mk=null;S.shown=0;go('home');if(c.n)ring(c).catch(()=>{})}
+const enter=b=>{const n=val('sn').trim();if(!n)return tell2('이름을 적어 주세요');F.me=n;return work(b,async()=>{const f=F;
+ if(!f.o){mk||={c:fresh()};P.me='j';const c=mk.c;land(c,await open(c,blank(n),f.n,'e'),'j',n);return sheet('lks')}
+ /* 이미 있는 사람의 이름을 적었으면 그 사람 자리로 (폰을 바꿨거나 사파리에서 먼저 들어온 경우) */
+ const d=f.o.d,me=n!=d.name[f.w]&&n==d.name[opp(f.w)]?opp(f.w):f.w,s=P.demo?'':JSON.stringify(dump());norm(lower(d));
+ land(f.c,{t:f.t,d,w:f.o.w},me,n);
+ /* 되돌리면 연결부터 끊어요. 안 그러면 이 폰의 옛 내용이 보관함을 덮어요 */
+ toast(`${N[opp(me)]} 님과 함께 써요`,s?'되돌리기':'',()=>{cut();put(norm(JSON.parse(s)));S.shown=0;draw();setTimeout(toast,0,'연결을 끊고 이 폰의 내용으로 되돌렸어요')});kick(0)})};
+/* 이 폰의 내용으로 코드 만들기. 이미 코드로 이었으면 쓰던 코드를 보여 주고, 다 됐을 때만 새로 만들어요 */
+const share=(b,again)=>{if(!C&&P.demo)return CLICK.in();return work(b,async()=>{await rest();if(C&&!C.r){await sync();await rest()}const n=newCode(),o=C,dead=ST[err]==OLDC;
+ if(o?.r&&!dead){if(!again&&o.inv?.w==opp(P.me)){const r=await room(o,'/code',{i:o.inv.i});if(o!=C)return;if(r.s==200&&r.j.until>Date.now()+6e5){o.inv.until=r.j.until;return sheet('lks')}}
+  const z=await pass(o,n,opp(P.me)),r=await room(o,'/code',{...z,...again?{}:{add:1}});if(r.s!=200)throw'code';if(o!=C)return;o.inv={n,i:z.i,w:opp(P.me),until:r.j.until};keep(CK,o);return sheet('lks')}
+ /* 예전 방식으로 이은 폰은 마지막으로 한 번 맞춘 다음 새 보관함으로 옮겨요 */
+ if(o&&!dead&&(err||!B?.t||!eq(shared(),B.d)))throw err||'code';
+ busy=true;
+ try{mk||={c:fresh()};const c=mk.c,z=await open(c,shared(),n,opp(P.me));if(o!=C)return;
+  /* 상대 폰도 예전 방식이면 저절로 따라오게, 예전 보관함에 새 보관함을 적어 둬요 */
+  if(o&&!dead){if(!eq(z.d,B.d)){const t=await write(c,B.d,z.t,{});if(!t)throw'code';Object.assign(z,{t,d:B.d,w:{}})}if(o!=C)return;if(!await write(o,B.d,B.t,B.w,0,{r:c.r,a:c.a,k:c.key}))throw'code'}if(o!=C)return;if(o?.n)c.n=1;tok='';C=c;B=z;mk=null;keep(BK,B);keep(CK,C);ok=Date.now();err=''}finally{busy=false}
+ if(C.n)ring(C).catch(()=>{});draw(1);sheet('lks');kick(0)},t=>dlg.open?warn(t):toast(t))};
+async function send(b){const t=`둘이가계부에서 같이 써요\n${here()}\n\n공유 코드 ${nice(C.inv.n)}`;if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}flash(b,await clip(t)?'복사했어요':'복사하지 못했어요')}
 
 /* ── 설정 화면과 창 ── */
-const code=c=>'둘이가계부연결.'+b64(TE.encode(JSON.stringify({k:c.k,p:c.p})));
-/* 연결 코드는 앱이 만든 것도, 보관함 화면에서 복사한 것도 받아요 */
-function parse(t){t=t.normalize('NFC');const m=t.replace(/\s/g,'').match(/둘이가계부연결\.([A-Za-z0-9+/=]+)/);let k,p;if(m)try{({k,p}=JSON.parse(new TextDecoder().decode(un(m[1]))))}catch{}else{k=t.match(/apiKey\W+([\w-]{20,60})/)?.[1];p=t.match(/projectId\W+([a-z0-9-]{4,40})/)?.[1]}
- return/^[\w-]{20,60}$/.test(k)&&/^[a-z0-9-]{4,40}$/.test(p)?{k,p}:null}
-const fi=(id,t,v,at)=>`<label class="fd"><small>${t}</small><input id="${id}" value="${esc(v||'')}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="600" ${at}></label>`;
-const card=()=>off?'':C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${err=='login'||err=='deny'?`<button data-sheet="lk1">다시 로그인${CV}</button>`:err=='key'?`<button data-sheet="lk2">잠금 암호 적기${CV}</button>`:''}${bells?`<button class="sw" data-lk="bell" role="switch" aria-checked="${belled()}">알림 받기<b class="sm">고쳤을 때 · ${P.pay}일 저녁</b><i></i></button>`:''}<button data-lk="code">상대 폰 연결 코드 복사</button><button data-sheet="lkp">잠금 암호 바꾸기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
- :`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why">두 폰에서 같은 내용을 보고, 한쪽에서 적으면 다른 쪽에도 보여요</p><button class="wide ac" data-sheet="lk1">연결하기</button></section>`;
+const bellRow=()=>bells?`<button class="sw" data-lk="bell" role="switch" aria-checked="${belled()}">알림 받기<b class="sm">고쳤을 때 · ${P.pay}일 저녁</b><i></i></button>`:'';
+const card=()=>off?'':C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${bellRow()}<button data-lk="share">${C.r?'공유 코드 보기':'공유 코드 만들기'}${CV}</button><button data-lk="in">공유 코드 입력하기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
+ :`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why">두 폰에서 같은 내용을 보고, 한쪽에서 적으면 다른 쪽에도 보여요</p><button class="wide ac" data-lk="share">공유 코드 만들기</button><button class="wide gy" data-lk="in">공유 코드 입력하기</button></section>`;
 const SHEETS={
- lk1:()=>`<h2>${C?'다시 로그인':'둘이 함께 쓰기'}</h2><p class="why">폰마다 한 번만 적으면 돼요</p>${C?'':fi('lc','연결 코드',F.raw,'autocomplete="off" placeholder="복사한 코드 붙여넣기"')}${fi('lm','이메일',F.e||C?.e,'type="email" inputmode="email" autocomplete="username"')}${fi('lw','비밀번호','','type="password" autocomplete="current-password"')}${two(C?'로그인':'다음')}`,
- lk2:()=>F.fresh?`<h2>잠금 암호 정하기</h2><p class="why">두 분만 아는 문장으로 여덟 글자 이상 적어 주세요. 잊으면 보관함을 열 수 없으니 따로 적어 두세요</p>${fi('la','잠금 암호','','type="text" autocomplete="off"')}${fi('lb','한 번 더','','type="text" autocomplete="off"')}${two('시작하기')}`
-  :`<h2>잠금 암호 적기</h2><p class="why">두 분이 정한 암호를 적어 주세요</p>${fi('la','잠금 암호','','type="text" autocomplete="off"')}${two(C?'확인':'다음')}`,
- lk3:()=>`<h2>함께 쓰는 내용을 받을까요?</h2><p class="why">${P.demo?'지금 보이는 예시는 사라져요':'지금 이 폰에 적힌 내용은 사라지고 함께 쓰는 내용으로 바뀌어요. 필요하면 먼저 백업해 주세요'}</p><div class="fd sg"><small>이 폰을 쓰는 사람</small>${seg(W.map(w=>[w,F.o.d.name[w]]),!P.demo?'':F.o.by=='j'?'e':'j','own')}</div>${two('받기')}`,
- lkp:()=>`<h2>잠금 암호 바꾸기</h2><p class="why">바꾸면 상대 폰에서도 새 암호를 한 번 적어야 해요</p>${fi('la','새 암호','','type="text" autocomplete="off"')}${fi('lb','한 번 더','','type="text" autocomplete="off"')}${two('바꾸기')}`,
- lkx:()=>`<h2>연결을 끊을까요?</h2><p class="why">이 폰의 내용은 그대로 남고, 앞으로 서로 맞추지 않아요. 보관함의 내용도 그대로 있어요</p>${two('연결 끊기')}`};
-const SAY={net:'인터넷 연결을 확인해 주세요',pass:'이메일이나 비밀번호가 맞지 않아요',many:'여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요',key:'잠금 암호가 맞지 않아요',login:'다시 로그인해 주세요',deny:'이 로그인으로는 보관함을 볼 수 없어요',new:ST.new,disk:ST.disk,big:ST.big,code:'보관함에 연결하지 못했어요. 연결 코드를 확인해 주세요'};
+ lks:()=>`<h2>공유 코드<button class="tx" data-lk="new">새로 만들기</button></h2><p class="why">상대가 앱을 열고 이 코드를 넣으면 함께 써요. ${left()}까지 쓸 수 있어요</p><p class="code">${nice(C.inv.n)}</p><div class="two"><button data-close>닫기</button><button class="ok" data-lk="send">링크와 코드 보내기</button></div>`,
+ lkx:()=>`<h2>연결을 끊을까요?</h2><p class="why">이 폰의 내용은 그대로 남고, 앞으로 서로 맞추지 않아요. 다시 이으려면 상대 폰의 공유 코드가 필요해요</p>${two('연결 끊기')}`};
+const left=()=>{const d=new Date(C.inv.until),h=d.getHours();return`${d.getDate()==new Date().getDate()?'오늘':'내일'} ${h<12?'오전':'오후'} ${h%12||12}시${d.getMinutes()?' '+d.getMinutes()+'분':''}`};
+const SAY={net:'인터넷 연결을 확인하고 다시 눌러 주세요',gone:'맞는 코드가 없어요. 숫자를 확인하거나 상대에게 새 코드를 받아 주세요',key:'맞는 코드가 없어요. 숫자를 확인해 주세요',newer:'이 폰의 내용이 더 새로워요. 이 폰에서 공유 코드를 만들어 상대에게 보내 주세요',full:'지금은 새로 만들 수 없어요. 내일 다시 해 주세요',deny:'보관함을 열 수 없어요. 상대에게 새 코드를 받아 주세요',new:ST.new,disk:ST.disk,big:ST.big,code:'잠시 뒤에 다시 해 주세요'};
 const val=id=>$('#'+id)?.value??'';
-/* 암호가 여덟 글자 이상이고 두 번 같은지 */
-const pair=()=>{const a=val('la').normalize('NFKC').trim();if([...a].length<8)return void warn('여덟 글자 이상 적어 주세요');if(a!=val('lb').normalize('NFKC').trim())return void warn('두 칸이 서로 달라요');return a};
-const lock=async w=>{const s=b64(rnd(16));return{s,i:ITER,key:await derive(w,s,ITER)}};
-const unlock=async(w,r)=>{if(!(r.i>=300000&&r.i<=5000000))throw'code';const key=await derive(w,r.s,r.i);return{s:r.s,i:r.i,key,o:await unseal(r.c,key)}};
-const cut=()=>{if(C?.n)hush(C);C=B=null;tok='';err='';clearTimeout(tm);keep(CK);keep(BK)};
-const done=t=>{via='ok';F={};shut();toast(t)};
-async function save(k){const b=$('.ok',dlg),t0=b.textContent,here=()=>b.isConnected;if(b.disabled)return;
- try{
-  if(k=='lk1'){const raw=val('lc'),c=C?{...C}:parse(raw),e=val('lm').trim(),p=val('lw');if(!c)return warn('연결 코드를 다시 복사해서 붙여넣어 주세요');if(!e||!p)return warn('이메일과 비밀번호를 적어 주세요');
-   b.disabled=true;b.textContent='확인하는 중';tok='';const rt=await login(c,e,p);if(!here())return;
-   if(C){C.rt=rt;C.e=e;keep(CK,C);err='';done('다시 연결했어요');return kick(0)}
-   const x={...c,e,rt},r=await get(x);if(!here())return;if(!r&&P.demo){tok='';return warn('예시 화면으로는 시작할 수 없어요. 내용이 있는 폰에서 먼저 연결해 주세요')}
-   F={raw,e,x,r,fresh:!r};return sheet('lk2')}
-  if(k=='lk2'){const w=F.fresh?pair():val('la').trim();if(!w)return F.fresh||warn('잠금 암호를 적어 주세요');b.disabled=true;b.textContent='확인하는 중';
-   if(F.fresh){const c={...F.x,id:nid(),...await lock(w)};if(!here())return;const d=shared(),t=await write(c,d,'',{});if(!t){if(!here())return;F={...F,r:await get(F.x),fresh:false};if(!here())return;sheet('lk2');return warn('상대 폰에서 먼저 시작했어요. 정한 암호를 적어 주세요')}
-    /* 보내는 사이 창을 닫았어도 올라갔으면 연결된 것으로 해요 */
-    C=c;S.lost=0;B={t,d,w:{}};keep(BK,B);keep(CK,C);ok=Date.now();err='';const m='보관함에 올렸어요. 이제 상대 폰을 연결해 주세요';if(here())return done(m);toast(m);return show(1)}
-   const r=C?await get(C):F.r;if(!r)throw'code';const{o,...l}=await unlock(w,r);if(!here())return;
-   if(C){Object.assign(C,l);keep(CK,C);err='';done('확인했어요');return kick(0)}
-   F={...F,l,o};return sheet('lk3')}
-  if(k=='lk3'){const me=$('[data-own][aria-pressed=true]',dlg)?.dataset.own;if(!me)return warn('이 폰을 쓰는 사람을 골라 주세요');const s=JSON.stringify(dump());norm(lower(F.o.d));try{localStorage.setItem(OLD,s)}catch{}
-   const c={...F.x,...F.l,id:nid()},o=F.o,t=F.r.t,p={...P};B={t,d:o.d,w:o.w};C=c;P.me=me;try{apply(o.d,1)}catch(e){C=B=null;Object.assign(P,p);throw e}keep(BK,B);keep(CK,C);ok=Date.now();err='';done('');go('home');
-   /* 되돌리면 연결부터 끊어요. 안 그러면 이 폰의 옛 내용이 보관함을 덮어요 */
-   toast('이제 두 폰이 같은 내용을 봐요',p.demo?'':'되돌리기',()=>{cut();put(norm(JSON.parse(s)));S.shown=0;draw();setTimeout(toast,0,'연결을 끊고 이 폰의 내용으로 되돌렸어요')});return kick(0)}
-  if(k=='lkp'){const w=pair();if(!w)return;b.disabled=true;b.textContent='바꾸는 중';while(busy)await new Promise(f=>setTimeout(f,150));busy=true;
-   try{const c={...C,...await lock(w)},r=await get(C);if(!here())return;if(!r||r.t!=B.t)return warn('다른 폰에서 고친 내용을 먼저 받을게요. 창을 닫고 잠시 뒤에 다시 해 주세요');const d=B.d,t=await write(c,d,B.t,B.w);if(!t)return warn('조금 뒤에 다시 해 주세요');C=c;B={t,d,w:B.w};keep(CK,C);keep(BK,B)}finally{busy=false}
-   const m='암호를 바꿨어요. 상대 폰에서도 새 암호를 적어 주세요';return here()?done(m):toast(m)}
-  if(k=='lkx'){cut();return done('연결을 끊었어요')}
- }catch(e){if(here())warn(SAY[e]||SAY.code)}
- finally{if(here()&&b.isConnected){b.disabled=false;b.textContent=t0}}}
-async function click(k){if(k=='bell'&&C)return bell();if(k=='code'&&C)toast(await clip(code(C))?'연결 코드를 복사했어요. 상대에게 보내 주세요':'복사하지 못했어요')}
+const cut=()=>{if(C?.n)hush(C);C=B=mk=null;tok='';err='';clearTimeout(tm);keep(CK);keep(BK)};
+const done=t=>{via='ok';shut();toast(t)};
+const save=k=>{if(k=='lkx'){cut();done('연결을 끊었어요')}};
+const CLICK={bell:()=>C&&bell(),share,new:b=>share(b,1),send,next,enter,in(){F={in:1};go('start')},make(){F={st:'make',n:newCode()};draw()},name(){F.st='name';draw()},back(){if(pend)return;if(!F.st||F.st=='code'){F={};return go('set')}F=F.st=='name'&&!F.o?{...F,st:'make'}:{in:1,n:F.st=='make'?'':F.n};draw()}};
+const click=(k,b)=>CLICK[k]?.(b);
 function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync().then(()=>bells&&belled()&&ring(C)).catch(()=>{});setInterval(()=>{if(C&&!document.hidden&&!stuck())sync()},10000);
  addEventListener('online',()=>kick(0));document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden)sync();else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
-return{kick,notice,card,save,click,start,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,code,parse,get C(){return C},get B(){return B},get err(){return err}}}})();
+return{kick,notice,card,view,page,save,click,start,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();

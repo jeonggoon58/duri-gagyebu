@@ -179,6 +179,8 @@ function grow(){const f=M.findLastIndex(m=>done(m).length==2);if(f<0)return'';co
  const c=[];for(let i=Math.max(0,f-2);i<=f;i++)c.push({m:M[i].m,v:Math.max(0,bal(i)),on:i==f});const z=c.length;for(let i=1;c.length<6;i++)c.push({m:next(m,i),v:Math.max(0,now-pre+per*i),f:1});const end=c[5],hi=Math.max(1,...c.map(x=>x.v));
  return`<section class="card"><h2 class="tight">적금이 ${wm(now)}만원 쌓였어요</h2><p class="why">${per?`매달 ${wm(per)}만원씩 넣으면 ${end.m}월엔 ${wm(end.v)}만원이에요`:'이번 달엔 넣은 돈이 없어요'}</p><div class="bars" role="img" aria-label="${m.m}월 ${wm(c[z-1].v)}만원, ${end.m}월 예상 ${wm(end.v)}만원">${c.map(x=>`<span class="${x.on?'on':x.f?'f':''}"><i style="--h:${(x.v/hi).toFixed(3)}"></i>${x.m}월</span>`).join('')}</div></section>`}
 const UI={
+/* 처음 들어오는 화면 (share.js) */
+start:()=>CL.page(),
 home(){const at=S.mi,now=at==L,m=M[at],me=P.me,ot=me=='j'?'e':'j',mine=m[me].done,both=mine&&m[ot].done,got=sum(done(m),w=>calc(m[w]).kept),all=totalAt(at),df=at?all-totalAt(at-1):null;
  const say=!now?df==null?'':Math.abs(df)<1e4?'지난달과 비슷해요':`지난달보다 <b>${wm(df)}만원</b> ${df>0?'늘었어요':'줄었어요'}`:both?`이번 달 월급에서 <b>${wo(Math.abs(got))}</b> ${got<0?'줄었어요':'모았어요'}`:mine?`${esc(N[ot])} 월급이 아직 빠져 있어요`:m[ot].done?`${esc(N[me])} 월급이 아직 빠져 있어요`:`${m.m}월 월급을 정리할 차례예요`;
  const late=!now?[]:M.flatMap((x,i)=>i<L?W.filter(w=>!x[w].done).map(w=>[i,w]):[]).slice(-3);
@@ -239,7 +241,7 @@ const tidy=()=>{for(const m of M)for(const w of W){const l=m[w].items=m[w].items
 
 /* ── 그리기 ── */
 const app=$('#app'),nav=$('#nav'),dlg=$('#dlg'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;dlg.addEventListener('click',()=>{});/* 아이폰은 이게 있어야 창 바깥을 누른 걸 알려줘요 */
-function draw(keep){/* 월급날이 되면 다음 화면을 그릴 때 새 달을 열어요 */if(!dlg.open&&S.view!='pay'&&roll()||S.mi>L)S.mi=L;if(S.pm>L)S.pm=L;/* 정리하는 중에는 막 추가한 빈 줄을 지우지 않아요 */if(!dlg.open&&!(keep&&S.view=='pay'))tidy();document.body.dataset.view=S.view;app.innerHTML=UI[S.view]();nav.hidden=S.view=='pay'||S.view=='set';
+function draw(keep){/* 월급날이 되면 다음 화면을 그릴 때 새 달을 열어요 */if(!dlg.open&&S.view!='pay'&&roll()||S.mi>L)S.mi=L;if(S.pm>L)S.pm=L;/* 정리하는 중에는 막 추가한 빈 줄을 지우지 않아요 */if(!dlg.open&&!(keep&&S.view=='pay'))tidy();S.view=CL.view(S.view);document.body.dataset.view=S.view;app.innerHTML=UI[S.view]();nav.hidden=/^(pay|set|start)$/.test(S.view);
  nav.innerHTML=[['home','자산','wallet'],['log','기록','cal'],['bill','공과금','bolt'],['subs','구독','play']].map(([v,t,i])=>`<button data-tab="${v}"${v==S.view?' aria-current="page"':''}>${svg(i)}${t}</button>`).join('');
  live();if(!keep)scrollTo(0,0);{const e=$('.mon');if(e){e.scrollLeft=keep&&S.sx!=null?S.sx:1e6;e.onscroll=()=>S.sx=e.scrollLeft;S.sx=e.scrollLeft;const on=$('[aria-pressed=true]',e);if(on&&(on.offsetLeft<e.scrollLeft||on.offsetLeft+on.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=on.offsetLeft-e.clientWidth/2}}if(S.view=='home'&&S.mi==L)count();persist()}
 function render(){document.startViewTransition&&!calm&&S.ready?document.startViewTransition(()=>draw()):draw();S.ready=1}
@@ -294,7 +296,7 @@ const SH={
  ke:x=>{const s=SUBS[x];return`<h2>${esc(s.n)} 계정</h2><p class="why">한 번 적어두면 다음부터 복사해서 붙여넣을 수 있어요. 이 폰에만 저장돼요</p>${fd('lu','아이디',s.uid||'',raw)}${fd('lp','비밀번호',s.pw||'',raw)}${two('저장')}`},
  bk:()=>`<h2>백업하기</h2><p class="why">파일로 저장하면 '파일' 앱이나 카카오톡 나에게 보내기에 둘 수 있어요. 실제 금액이 들어 있으니 다른 사람에게는 보내지 마세요</p><button class="row sw" data-pwx role="switch" aria-checked="${!!S.pwx}"><span>구독 아이디·비밀번호도 넣기</span><i></i></button><button class="wide ac" data-file>파일로 저장</button><button class="wide gy" data-clip>글자로 복사</button>${two('닫기','')}`,
  im:()=>`<h2>백업 불러오기</h2><p class="why">백업한 파일을 고르거나, 복사한 내용을 붙여넣어 주세요</p><label class="wide ac fl">파일 고르기<input type="file" id="bf" accept=".txt,text/plain" class="sr"></label><textarea id="bt" class="sh1" aria-label="백업 내용" placeholder="여기에 붙여넣기" autocomplete="off" spellcheck="false"></textarea>${two('불러오기')}`,
- im2:()=>{const d=S.imp,z=d.months.at(-1);return`<h2>이 내용으로 바꿀까요?</h2><div class="row"><span>이름</span><b>${esc(d.name.j)} · ${esc(d.name.e)}</b></div><div class="row"><span>월급 정리</span><b>${z.y}년 ${z.m}월까지 ${d.months.length}달</b></div><div class="row"><span>자산 · 구독</span><b>${d.acc.length}개 · ${d.subs.length}개</b></div><p class="why">${P.demo?'지금 보이는 예시는 사라지고 이 내용이 저장돼요':CL.on?'두 폰에 있는 내용이 모두 이걸로 바뀌어요':'지금 이 폰에 있는 내용은 이걸로 바뀌어요'}</p>${two('바꾸기')}`}};
+ im2:()=>{const d=S.imp,z=d.months.at(-1);return`<h2>이 내용으로 바꿀까요?</h2><div class="row"><span>이름</span><b>${esc(d.name.j)} · ${esc(d.name.e)}</b></div><div class="row"><span>월급 정리</span><b>${z.y}년 ${z.m}월까지 ${d.months.length}달</b></div><div class="row"><span>자산 · 구독</span><b>${d.acc.length}개 · ${d.subs.length}개</b></div><p class="why">${P.demo?(S.view=='start'?'백업한 내용으로 시작해요':'지금 보이는 예시는 사라지고 이 내용이 저장돼요'):CL.on?'두 폰에 있는 내용이 모두 이걸로 바뀌어요':'지금 이 폰에 있는 내용은 이걸로 바뀌어요'}</p>${two('바꾸기')}`}};
 let kind='',back='',via='';
 const state=()=>JSON.stringify([M,AC,SUBS,BOX,BILL,ORD]);
 function sheet(k){const i=k.indexOf(':'),a=i<0?k:k.slice(0,i),b=i<0?'':k.slice(i+1);if(a=='k'&&!SUBS[b].uid&&!SUBS[b].pw)return sheet('ke:'+b);if(kind!=k)S.show=false;kind=k;$('#toast').hidden=true;dlg.className=a;dlg.innerHTML=`<div class="sh" tabindex="-1" autofocus><i class="gr" aria-hidden="true"></i>${SH[a](b)}</div>`;dlg.setAttribute('aria-label',$('h2',dlg).firstChild.textContent);if(!dlg.open){back=state();dlg.showModal();dlg.scrollTop=0}live();tot()}
@@ -376,7 +378,7 @@ document.addEventListener('click',e=>{if(e.target==dlg)return out();const b=e.ta
  else if(d.pay)pay(d.pay,+(d.m??L));
  else if(has('back')){leave();go(S.view=='set'?'home':S.from)}
  else if(has('set'))go('set');
- else if(d.lk)CL.click(d.lk);
+ else if(d.lk)CL.click(d.lk,b);
  else if(has('demo')){P.demo=false;draw(1)}
  else if(has('hide')){P.hide=!P.hide;draw(1);const h=$('[data-hide]');h.setAttribute('aria-checked',P.hide);h.offsetWidth;h.setAttribute('aria-checked',!P.hide);h.focus({preventScroll:true})}
  else if(d.off){const a=AC.find(a=>a.id==d.off);if(a.off)delete a.off;else a.off=true;draw(1);const h=$(`[data-off="${a.id}"]`);if(h){h.setAttribute('aria-checked',!!a.off);h.offsetWidth;h.setAttribute('aria-checked',!a.off);h.focus({preventScroll:true})}toast(a.off?`${jo(a.n,'은','는')} 총자산에서 뺐어요`:`${jo(a.n,'을','를')} 총자산에 다시 넣었어요`)}
@@ -438,8 +440,10 @@ const setv=(r,v)=>{const p=rec(),x=+r.slice(1);if(r=='s'){p.sal=v;for(const t of
 let rn={};const setn=(r,v)=>{const x=+r.slice(1);if(r[0]=='a'){AC[x].n=v;return}const i=rec().items[x],o=i.n,s=twin(i),mk=MK.has(i.to)&&AC.find(a=>a.id==i.to);if(mk&&mk.n==(o.trim()||'새 자산'))mk.n=v.trim()||'새 자산';i.n=v;if(s){if(s.i)s.i=v;else s.n=v}if(o in BILL&&v){BILL[v]=BILL[o]}
  /* 이름을 고쳐도 공과금 목록의 자리는 그대로: 한 글자씩 고치는 동안은 처음 이름을 기준으로 해요 */
  const k=S.who+S.pm+r,b=ORD.bill;if(rn.k!=k||rn.v!=o||rn.s!=b.join('\n'))rn={k,o,l:[...b]};const l=[...rn.l],z=l.indexOf(rn.o);if(z>=0&&v&&!l.includes(v))l.splice(z,M.some(m=>W.some(w=>m[w].items.some(j=>j.n==rn.o)))?0:1,v);b.splice(0,b.length,...l);rn.v=v;rn.s=b.join('\n')};
+/* 이름을 바꾸면 '지훈 통장'처럼 이름이 붙은 통장도 따라 바꿔요 */
+const rename=(w,v)=>{const o=N[w];N[w]=v;for(const a of AC)if(a.n==o+' 통장')a.n=v+' 통장'};
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;$('#toast').hidden=true;
- if(d.name){const v=t.value.trim();if(v){const o=N[d.name];N[d.name]=v;for(const a of AC)if(a.n==o+' 통장')a.n=v+' 통장';t.closest('.li').querySelector('.ic').textContent=[...v][0];$(`[data-me=${d.name}]`).textContent=v}return persist()}
+ if(d.name){const v=t.value.trim();if(v){rename(d.name,v);t.closest('.li').querySelector('.ic').textContent=[...v][0];$(`[data-me=${d.name}]`).textContent=v}return persist()}
  if(d.nm){setn(d.nm,t.value);if(!dlg.open)live();if(d.nm[0]=='a')for(const s of $$('[data-box]',dlg))s.innerHTML=opts(s.dataset.box);return persist()}if(!d.r)return;
  const tail=t.value.length-t.selectionEnd,v=Math.min(num(t.value),99999999999);t.value=d.r=='f'&&!t.value?'':won(v);const p=Math.max(t.value.length-tail,0);t.setSelectionRange(p,p);if(t.parentNode.dataset.v!=null)t.parentNode.dataset.v=t.value;if(d.r!='f')setv(d.r,v);else if($('#kw'))$('#kw').dataset.c=1;if(d.r=='s')rec().items.forEach((i,x)=>{const e=i.pct&&!i.hand&&$(`[data-r=i${x}]`);if(e)e.value=e.parentNode.dataset.v=won(i.a)});live();tot();persist()});
 document.addEventListener('focusin',e=>{if(e.target.dataset?.r)setTimeout(()=>e.target.select(),0)});
