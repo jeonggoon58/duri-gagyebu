@@ -87,7 +87,14 @@ async function write(c,d,t,w,z,to){const mv=d.ext?.some(i=>i.to),x=await seal({v
 /* ── 알림 ── 보내는 곳에는 누가 몇 월의 무엇을 고쳤는지와 정리를 마쳤는지만 알려요. 금액과 항목 이름은 보내지 않아요 */
 const bells='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 let ringing=false,due=null;
-const ask=async(c,p,o)=>{const r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:await cred(c)},body:JSON.stringify({id:c.id,who:P.me,...o}),keepalive:true});if(r.s!=200||!r.j)throw'net';return r.j};
+const ask=async(c,p,o)=>{const r=await call(PU+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:await cred(c)},body:o=JSON.stringify({id:c.id,who:P.me,...o}),keepalive:o.length<20000});if(r.s!=200||!r.j)throw'net';return r.j};
+/* 구독 결제 1주일 전과 하루 전 알림. 결제일이 같으면 하나로 묶어요. 구독 이름과 금액은 이 폰만 풀 수 있게 잠가서 맡기고, 보내는 곳은 결제일이 며칠인지만 알아요 */
+const plan=()=>{const g={};for(const s of SUBS)if(s.day&&s.n.trim())(g[s.day]||=[]).push(s);return Object.keys(g).map(d=>{const l=g[d].sort((a,b)=>(a.w!=P.me)-(b.w!=P.me)),t=l.slice(0,3).map(s=>s.n.trim()+(s.a?` ${won(s.a)}원`:'')+(s.w==P.me?'':` (${N[s.w]})`)).join(' · ')+(l.length>3?` 외 ${l.length-3}개`:'');return{d:+d,w:['1주일 뒤 구독 결제예요',(d<29?d+'일 · ':'')+t],t:['내일 구독 결제예요',t]}})};
+const uu=k=>un(k.replace(/-/g,'+').replace(/_/g,'/')),hkd=async(salt,key,info,n)=>new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},await crypto.subtle.importKey('raw',key,'HKDF',false,['deriveBits']),n*8)),glue=(...a)=>Uint8Array.from(a.flatMap(x=>[...x]));
+/* 웹 푸시가 정한 방식(RFC 8291)으로 잠가요 */
+async function hide([title,body],{p256dh,auth}){const EC={name:'ECDH',namedCurve:'P-256'},ua=uu(p256dh),salt=rnd(16),k=await crypto.subtle.generateKey(EC,true,['deriveBits']),as=new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey)),sh=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:await crypto.subtle.importKey('raw',ua,EC,false,[])},k.privateKey,256));
+ const ikm=await hkd(uu(auth),sh,glue(TE.encode('WebPush: info\0'),ua,as),32),key=await hkd(salt,ikm,TE.encode('Content-Encoding: aes128gcm\0'),16),iv=await hkd(salt,ikm,TE.encode('Content-Encoding: nonce\0'),12),text=JSON.stringify({web_push:8030,notification:{title,body,lang:'ko',navigate:here()}});
+ return url(glue(salt,[0,0,16,0],[as.length],as,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']),glue(TE.encode(text),[2])))))}
 const ymOf=d=>{const m=d.months.at(-1);return m.y+'-'+m.m};
 /* 보관함과 똑같을 때만, 이달 정리를 마쳤는지와 그 내용이 언제 것인지 */
 const where=()=>{const l=shared(),m=l.months.at(-1),z=w=>!!m[w].done||w==P.me&&P.said==w+ymOf(l);return!err&&ok&&B?.t&&eq(l,B.d)?{ym:ymOf(l),j:z('j'),e:z('e'),d:l.payday||25,t:Date.parse(B.t.slice(0,19)+'Z')||0}:undefined};
@@ -102,9 +109,11 @@ function what(p,l){p=grow(p);const add=new Set,fix=new Set,ms=new Set,set={},sig
 /* 보관함에 들어간 뒤에 알려요. 앱을 나가는 중이면 답을 기다릴 수 없어서 바로 알리고, 다시 보낼 때 또 알리지 않게 표시해 둬요 */
 function tell(c,p,l,early){try{const{sig,...f}=what(p,l);if(!sig.length)return;const z=str(sig);let h=0;for(let i=0;i<z.length;i++)h=Math.imul(h,31)+z.charCodeAt(i)|0;h=String(h)+z.length;
   const again=c.told==h;if(early)c.told=h;else delete c.told;if(c==C)keep(CK,c);if(!again)ask(c,'/say',{...f,name:N[P.me],ym:ymOf(l)}).catch(()=>{})}catch{}}
-async function ring(c,hi){const reg=await navigator.serviceWorker.register('sw.js'),{key}=await ask(c,'/key'),K=un(key.replace(/-/g,'+').replace(/_/g,'/')),pm=reg.pushManager;await navigator.serviceWorker.ready;
+async function ring(c,hi){rung='-';const reg=await navigator.serviceWorker.register('sw.js'),{key}=await ask(c,'/key'),K=un(key.replace(/-/g,'+').replace(/_/g,'/')),pm=reg.pushManager;await navigator.serviceWorker.ready;
  let s=await pm.getSubscription();const o=s?.options?.applicationServerKey;if(s&&o&&b64(o)!=b64(K)){await s.unsubscribe();s=null}s||=await pm.subscribe({userVisibleOnly:true,applicationServerKey:K});
- return ask(c,'/on',{sub:s.toJSON(),st:where(),hi})}
+ const l=plan(),j=s.toJSON(),r=await ask(c,'/on',{sub:j,st:where(),hi,due:await Promise.all(l.map(async o=>({d:o.d,w:await hide(o.w,j.keys),t:await hide(o.t,j.keys)})))});rung=str(l);return r}
+/* 구독을 고치면 맡겨 둔 알림도 새로 보내요 */
+let rung='',rang=0;const rering=now=>{if(!bells||!belled()||ringing||rung==str(plan())||!now&&Date.now()-rang<10000)return;rang=Date.now();ring(C).catch(()=>{})};
 const belled=()=>!!C?.n&&Notification.permission=='granted';
 let owe=0;const said=()=>{if(!bells||!belled()||P.said[0]!=P.me)return;owe=1;ask(C,'/say',{name:N[P.me],ym:P.said.slice(1),set:{[P.me]:true}}).then(()=>owe=0).catch(()=>{})};
 /* 알림 끄기: 보내는 곳에서 이 폰을 지우고, 폰에서도 꺼요 */
@@ -133,7 +142,7 @@ async function sync(quick){if(!C||!still())return;if(busy){again=true;return}bus
    if(!still())break;const l=shared();if(B.t&&eq(l,B.d)){if(c.f){delete c.f;keep(CK,c)}break}
    const w={...B.w,[c.id]:nid()};const was=B.d;B={...B,p:{d:l,n:w[c.id]}};keep(BK,B);due=early=>tell(c,was,l,early);if(document.hidden){due(1);due=null}const t=await write(c,l,B.t,w),tl=due;due=null;if(c!=C)return;if(!t)continue;if(tl)tl();else if(c.told){delete c.told;keep(CK,c)}
    B={t,d:l,w};keep(BK,B);if(c.f){delete c.f;keep(CK,c)}if(eq(shared(),B.d))break}
-  ok=Date.now();err=''}
+  ok=Date.now();err='';if(rung)rering()}
  catch(e){err=typeof e=='string'?e:'code'}
  finally{busy=false;due=null;if(again){again=false;kick(2500)}show(e0!=err)}}
 const OLDC='상대 폰에서 공유 코드를 받아 넣으면 다시 이어져요',ST={net:'인터넷이 연결되면 맞출게요',login:OLDC,key:OLDC,deny:OLDC,new:'앱을 완전히 닫았다가 다시 열어 주세요',disk:'이 폰에 저장할 자리가 없어요',big:'내용이 너무 많아서 보낼 수 없어요',code:'보관함에 연결하지 못했어요. 잠시 뒤에 다시 맞출게요'};
@@ -228,7 +237,7 @@ const HOW=()=>`<h2>버튼 만드는 방법</h2><div class="cp"><button class="wi
 const qcard=()=>P.demo?'':`<section class="card"><h2>앱 안 열고 적기</h2>${A?`<div class="more"><button data-sheet="qk">버튼 만드는 방법${CV}</button><button data-sheet="qx">그만 쓰기${CV}</button></div>`:`<p class="why">홈 화면의 버튼으로 입금과 출금을 적어요. 통장 이름과 적은 내용은 잠기지 않은 채 보관함을 거쳐요</p><button class="wide ac" data-lk="make2">시작하기</button>`}</section>`;
 
 /* ── 설정 화면과 창 ── */
-const bellRow=()=>bells?`<button class="sw" data-lk="bell" role="switch" aria-checked="${belled()}">알림 받기<b class="sm">고쳤을 때 · ${P.pay}일 저녁</b><i></i></button>`:'';
+const bellRow=()=>bells?`<button class="sw" data-lk="bell" role="switch" aria-checked="${belled()}">알림 받기<b class="sm">고쳤을 때 · ${P.pay}일 저녁 · 구독 결제 전</b><i></i></button>`:'';
 const card=()=>off?'':both()+qcard(),both=()=>C?`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why" id="cst" role="status">${stat()}</p><div class="more">${bellRow()}<button data-lk="share">${C.r?'공유 코드 보기':'공유 코드 만들기'}${CV}</button><button data-lk="in">공유 코드 입력하기${CV}</button><button data-sheet="lkx">연결 끊기${CV}</button></div></section>`
  :`<section class="card"><h2>둘이 함께 쓰기</h2><p class="why">두 폰에서 같은 내용을 보고, 한쪽에서 적으면 다른 쪽에도 보여요</p><button class="wide ac" data-lk="share">공유 코드 만들기</button><button class="wide gy" data-lk="in">공유 코드 입력하기</button></section>`;
 const SHEETS={
@@ -242,8 +251,11 @@ const val=id=>$('#'+id)?.value??'';
 const cut=()=>{if(C?.n)hush(C);C=B=mk=null;tok='';err='';clearTimeout(tm);keep(CK);keep(BK)};
 const done=t=>{via='ok';shut();toast(t)};
 const save=k=>{if(k=='lkx'){cut();done('연결을 끊었어요')}if(k=='qx')return quit($('.ok',dlg))};
-const CLICK={make2:make,async out(b){flash(b,await clip(addr('out'))?'복사했어요':'다시 눌러주세요')},async inn(b){flash(b,await clip(addr('in'))?'복사했어요':'다시 눌러주세요')},bell:()=>C&&bell(),share,new:b=>share(b,1),send,next,enter,in(){F={in:1};go('start')},make(){F={st:'make',n:newCode()};draw()},name(){F.st='name';draw()},back(){if(pend)return;if(!F.st||F.st=='code'){F={};return go('set')}F=F.st=='name'&&!F.o?{...F,st:'make'}:{in:1,n:F.st=='make'?'':F.n};draw()}};
+const CLICK={make2:make,async out(b){flash(b,await clip(addr('out'))?'복사했어요':'다시 눌러주세요')},async inn(b){flash(b,await clip(addr('in'))?'복사했어요':'다시 눌러주세요')},bell:()=>C&&bell(),bell2(){via='ok';shut();if(C&&!belled())bell()},share,new:b=>share(b,1),send,next,enter,in(){F={in:1};go('start')},make(){F={st:'make',n:newCode()};draw()},name(){F.st='name';draw()},back(){if(pend)return;if(!F.st||F.st=='code'){F={};return go('set')}F=F.st=='name'&&!F.o?{...F,st:'make'}:{in:1,n:F.st=='make'?'':F.n};draw()}};
 const click=(k,b)=>CLICK[k]?.(b);
 function start(){if(off)return;Object.assign(SH,SHEETS);for(const d of[B?.d,B?.p?.d])if(d)up(d);if(C)sync().then(()=>bells&&belled()&&ring(C)).catch(()=>{});setInterval(()=>{if(document.hidden)return;if(C&&!stuck())sync();pick()},10000);pick();document.addEventListener('visibilitychange',()=>document.hidden||pick());
- addEventListener('online',()=>{kick(0);pick();if(owe)said()});document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden){sync();if(owe)said()}else if(still()&&B&&!eq(shared(),B.d))sync(true)})}
-return{kick,notice,card,view,page,save,click,start,said,has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{pick,lists,get A(){return A},what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();
+ addEventListener('online',()=>{kick(0);pick();if(owe)said()});document.addEventListener('visibilitychange',()=>{if(!C)return;if(document.hidden&&due){due(1);due=null}if(!document.hidden){sync();if(owe)said()}else{if(rung)rering(1);if(still()&&B&&!eq(shared(),B.d))sync(true)}})}
+/* 결제일을 적었는데 알림이 꺼져 있으면 한 번 물어봐요 */
+let asked2=false;const could=()=>!off&&bells&&!!C,nudge=()=>{if(!could()||belled()||asked2)return;asked2=true;toast('결제 전에 알려 드릴까요?','알림 받기',()=>C&&!belled()&&bell())};
+const remind=()=>could()?`<div class="row"><span>결제 알림</span>${belled()?'<b>1주일 전 · 하루 전</b>':'<button class="tx" data-lk="bell2">알림 받기</button>'}</div>`:'';
+return{kick,notice,card,view,page,save,click,start,said,nudge,remind,get wait(){return!!C&&!ok&&!stuck()},has:k=>!off&&k in SHEETS,get on(){return!!C},force(on=1){if(C){if(on)C.f=1;else delete C.f;try{keep(CK,C)}catch{}}},_:{plan,hide,ring,pick,lists,get A(){return A},what,where,can,tell,merge,mend,shared,lower,sync,derive,seal,unseal,lock,digits,nice,blank,eq,get C(){return C},get B(){return B},get err(){return err}}}})();
