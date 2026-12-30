@@ -97,6 +97,8 @@ function dropAcc(x){const{id,off}=AC[x];AC.splice(x,1);if(off)for(const m of M)f
 /* 한 달은 월급날부터 다음 월급날 전날까지예요. 월급날이 25일이면 12월은 12월 25일 ~ 1월 24일 */
 const begin=(y,m)=>new Date(y,m-1,Math.min(P.pay,new Date(y,m,0).getDate()));
 const span=m=>{const f=d=>`${d.getMonth()+1}.${d.getDate()}`,e=begin(m.y,m.m+1);e.setDate(e.getDate()-1);return`${f(begin(m.y,m.m))} ~ ${f(e)}`};
+/* 일회성 지출의 날짜는 '12.03'처럼 저장해요. 날짜 칸에는 그달에서 가까운 해를 붙여서 넣어요 */
+const iso=(d,m)=>{const[a,b]=(d||'').split('.').map(Number);return a>0&&a<13&&b>0&&b<32?`${m.y+(a-m.m<-6)-(a-m.m>6)}-${String(a).padStart(2,'0')}-${String(b).padStart(2,'0')}`:''};
 /* 날짜가 들어가는 달. 아직 없는 달이면 가장 가까운 달 */
 const inM=d=>{const[y,m,x]=d.split('-').map(Number),t=y*12+m-(x<begin(y,m).getDate());return Math.max(0,M.findLastIndex(o=>o.y*12+o.m<=t))};
 const sortX=()=>{for(const m of M)for(const i of m.ext.slice()){const t=i.d?M[inM(i.d)]:m;if(t!=m){m.ext.splice(m.ext.indexOf(i),1);t.ext.push(i)}}};
@@ -257,6 +259,7 @@ set(){const b=P.bk?new Date(P.bk):0;return`<div class="page"><div class="top st"
 /* 정리 화면에서 금액을 고칠 때마다 바뀌는 글자 */
 function live(){if(S.view!='pay')return;const c=calc(rec());for(const e of $$('[data-out]')){const k=e.dataset.out,v=c[k],none=!v&&e.dataset.no;e.textContent=none?'없어요':won(v)+'원';e.className=none?'no':''}
  for(const e of $$('[data-kt]')){const i=rec().items[e.dataset.kt];if(i){e.firstChild.innerHTML=kindOf(i);e.classList.toggle('on',!!i.to&&!i.sid);e.lastChild.textContent=old(i)}}
+ for(const e of $$('[data-day]')){const d=rec().items[e.dataset.day]?.d||'',v=iso(d,M[S.pm]);e.previousElementSibling.textContent=d||'날짜';e.parentNode.classList.toggle('on',!!d);if(e!=document.activeElement&&e.value!=v)e.value=v}
  {const q=at(),b=$('[data-next]');if(b){const n=rec().items.some(i=>i.k==q);b.textContent=q=='once'?n?'다음':'없어요':!keep(q)?'다음':n?'바뀐 게 없어요':'없어요';return tot()}}$('#ks').innerHTML=keptBy();
  $('#kp').textContent=won(Math.abs(c.kept))+'원';$('#vb').textContent=c.kept<0?'더 썼어요':'모았어요';tot()}
 /* 비어 있는 새 줄은 지우고, 이름이 빈 줄엔 이름을 붙여요. 정리 전이면 이름만 적은 줄은 남겨 둬요 */
@@ -285,7 +288,7 @@ let tt;const toast=(s,label,fn)=>{const t=$('#toast');t.innerHTML=`<span>${esc(s
 const two=(ok='완료',x='<button data-cancel>취소</button>')=>`<div class="two">${x}<button class="ok" ${ok=='완료'||ok=='닫기'?'data-close':'data-ok'}>${ok}</button></div>`;
 /* 이름과 금액을 바로 고치고, x로 지우는 줄 */
 const grip=n=>`<button class="grip" aria-label="${esc(n||'새 항목')} 순서 옮기기">${GR}</button>`;
-const rows=l=>l.map(i=>`<div class="row"${i.g?` data-k="${i.x}"`:''}>${i.g?grip(i.n):''}<span class="nw"><input class="nm" data-nm="${i.r}" placeholder="${i.ph}" aria-label="이름" autocomplete="off" maxlength="40" value="${esc(i.n)}">${i.d?`<small>${esc(i.d)}</small>`:''}</span>${inp(i.r,i.a,(i.n||'새 항목')+' 금액')}<button class="x" data-rm="${i.r}" aria-label="${esc(i.n||'새 항목')} 지우기">${X}</button>${i.kt==null?'':`<button class="kn${i.to&&!i.sid?' on':''}" data-sheet="kd:${i.kt}" data-kt="${i.kt}"><span>${kindOf(i)}</span>${CV}<em></em></button>`}</div>`).join('');
+const rows=l=>l.map(i=>`<div class="row"${i.g?` data-k="${i.x}"`:''}>${i.g?grip(i.n):''}<span class="nw"><input class="nm" data-nm="${i.r}" placeholder="${i.ph}" aria-label="이름" autocomplete="off" maxlength="40" value="${esc(i.n)}">${i.d&&i.k!='once'?`<small>${esc(i.d)}</small>`:''}</span>${inp(i.r,i.a,(i.n||'새 항목')+' 금액')}<button class="x" data-rm="${i.r}" aria-label="${esc(i.n||'새 항목')} 지우기">${X}</button>${i.kt==null?'':`<button class="kn${i.to&&!i.sid?' on':''}" data-sheet="kd:${i.kt}" data-kt="${i.kt}"><span>${kindOf(i)}</span>${CV}<em></em></button>${i.k=='once'?`<label class="dt"><span></span><input type="date" data-day="${i.kt}" aria-label="${esc(i.n||'새 항목')} 날짜"></label>`:''}`}</div>`).join('');
 /* 항목의 구분 */
 const typeOf=i=>i.sid?'sub':i.to?i.int!=null?'loan':'save':isBill(i)?'bill':'out',KT={out:'지출',sub:'구독',bill:'공과금',save:'저축',loan:'대출상환'};
 const kindOf=i=>{const t=typeOf(i);return KT[t]+(!i.to||i.sid?'':!acn(i.to)?' · 지운 자산':t=='loan'?` · 원금 ${won(svOf(i))}원 · 이자 ${won(spOf(i))}원`:` · ${esc(acn(i.to))}`)};
@@ -392,8 +395,9 @@ function parse(t){const o=[];let sal=null;const A=t.split('\n').map(s=>s.trim())
 function fill(t){const p=rec(),{sal,o}=parse(t),z=s=>s.replace(/[\s·()]/g,''),used=new Set;if(!o.length&&sal==null)return false;
  if(sal!=null){p.sal=sal;for(const i of p.items)if(i.pct&&!i.hand)i.a=Math.round(sal*i.pct/100)}const base=p.items.slice();let hit=0,neu=0,inc=0;const put=(i,r)=>{used.add(i);hit++;r.ok=1;i.a=r.a;if(r.d&&!i.d&&i.k=='once')i.d=r.d;if(i.pct)i.hand=true};
  /* 메모에 적힌 들어온 돈은 추가 입출금으로 */
- const had=xAll();for(const r of o)if(r.in){const e=!r.up&&base.find(i=>!used.has(i)&&i.k!='once'&&z(i.n)==z(r.n));if(e){put(e,r);continue}r.ok=1;hit++;const m=M[S.pm],[a,b]=(r.d||'').split('.').map(Number),d=a>0&&a<13&&b>0&&b<32?`${m.y+(a-m.m<-6)-(a-m.m>6)}-${String(a).padStart(2,'0')}-${String(b).padStart(2,'0')}`:'',h=had.findIndex(i=>i.in&&i.w==S.who&&z(i.n)==z(r.n)&&i.a==r.a&&(i.d&&d?i.d==d:m.ext.includes(i)||i.id.endsWith('-'+(m.y*12+m.m))));if(h>=0){had.splice(h,1);continue}m.ext.push({in:true,id:`x${Date.now()}-${inc++}-${m.y*12+m.m}`,w:S.who,n:r.n,a:r.a,d,ac:BOX[S.who]})}sortX();
- for(const r of o){if(r.ok)continue;const i=base.find(i=>!used.has(i)&&z(i.n)==z(r.n)&&(i.k!='once'||i.a==r.a&&(!i.d||!r.d||i.d==r.d)));if(i)put(i,r)}
+ const had=xAll();for(const r of o)if(r.in){const e=!r.up&&base.find(i=>!used.has(i)&&i.k!='once'&&z(i.n)==z(r.n));if(e){put(e,r);continue}r.ok=1;hit++;const m=M[S.pm],d=iso(r.d,m),h=had.findIndex(i=>i.in&&i.w==S.who&&z(i.n)==z(r.n)&&i.a==r.a&&(i.d&&d?i.d==d:m.ext.includes(i)||i.id.endsWith('-'+(m.y*12+m.m))));if(h>=0){had.splice(h,1);continue}m.ext.push({in:true,id:`x${Date.now()}-${inc++}-${m.y*12+m.m}`,w:S.who,n:r.n,a:r.a,d,ac:BOX[S.who]})}sortX();
+ /* 날짜까지 같은 것부터 맞추고, 그다음에 날짜가 빈 것 */for(const r of o){if(r.ok||!r.d)continue;const i=base.find(i=>!used.has(i)&&i.k=='once'&&i.d&&i.a==r.a&&z(i.n)==z(r.n)&&iso(i.d,M[S.pm])==iso(r.d,M[S.pm]));if(i)put(i,r)}
+ for(const r of o){if(r.ok)continue;const i=base.find(i=>!used.has(i)&&z(i.n)==z(r.n)&&(i.k!='once'||i.a==r.a&&(!i.d||!r.d||iso(i.d,M[S.pm])==iso(r.d,M[S.pm]))));if(i)put(i,r)}
  for(const r of o){if(r.ok)continue;const a=z(r.n),i=a.length>1&&base.find(i=>!used.has(i)&&z(i.n)&&i.k!='once'&&(z(i.n).includes(a)||a.includes(z(i.n))||/^관리비/.test(i.n)&&a.startsWith('관리비')));if(i)put(i,r);else{p.items.push({n:r.n,a:r.a,k:'once',d:r.d||''});neu++}}
  if(S.pm==L)for(const s of SUBS){const i=s.w==S.who&&mate(s,p);if(i&&used.has(i))s.a=i.a}
  return[hit,neu,inc]}
@@ -483,7 +487,8 @@ let rn={};const setn=(r,v)=>{const x=+r.slice(1);if(r[0]=='a'){AC[x].n=v;return}
 const rename=(w,v)=>{const o=N[w];N[w]=v;for(const a of AC)if(a.n==o+' 통장')a.n=v+' 통장'};
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;$('#toast').hidden=true;if(S.view=='pay')delete rec().auto;
  if(d.name){const v=t.value.trim();if(v){rename(d.name,v);t.closest('.li').querySelector('.ic').textContent=[...v][0];$(`[data-me=${d.name}]`).textContent=v}return persist()}
- if(d.nm){setn(d.nm,t.value);if(!dlg.open)live();if(d.nm[0]=='a')for(const s of $$('[data-box]',dlg))s.innerHTML=opts(s.dataset.box);return persist()}if(!d.r)return;
+ if(d.nm){setn(d.nm,t.value);if(!dlg.open)live();if(d.nm[0]=='a')for(const s of $$('[data-box]',dlg))s.innerHTML=opts(s.dataset.box);return persist()}
+ if(d.day){const v=t.value;rec().items[d.day].d=v&&`${+v.slice(-5,-3)}.${v.slice(-2)}`;live();return persist()}if(!d.r)return;
  const tail=t.value.length-t.selectionEnd,v=Math.min(num(t.value),99999999999);t.value=d.r=='f'&&!t.value?'':won(v);const p=Math.max(t.value.length-tail,0);t.setSelectionRange(p,p);if(t.parentNode.dataset.v!=null)t.parentNode.dataset.v=t.value;if(d.r!='f')setv(d.r,v);else if($('#kw'))$('#kw').dataset.c=1;if(d.r=='s')rec().items.forEach((i,x)=>{const e=i.pct&&!i.hand&&$(`[data-r=i${x}]`);if(e)e.value=e.parentNode.dataset.v=won(i.a)});live();tot();persist()});
 document.addEventListener('focusin',e=>{if(e.target.dataset?.r)setTimeout(()=>e.target.select(),0)});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT')e.target.blur()});
