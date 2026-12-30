@@ -258,7 +258,7 @@ set(){const b=P.bk?new Date(P.bk):0;return`<div class="page"><div class="top st"
  <section class="card"><h2>데이터</h2><p class="why">${CL.on?'적은 내용은 이 폰과 보관함에 저장돼요. 그래도 가끔 백업해 주세요':'적은 내용은 이 폰에 저절로 저장돼요. 홈 화면에서 앱을 지우면 같이 지워지니 가끔 백업해 주세요'}</p><div class="more"><button data-sheet="bk">백업하기<b class="sm">${b?`${b.getMonth()+1}월 ${b.getDate()}일에 했어요`:'아직 안 했어요'}</b>${CV}</button><button data-sheet="im">백업 불러오기${CV}</button>${SUBS.length?`<button data-sheet="cs">구독 모두 비우기${CV}</button>`:''}</div></section></div>`}};
 /* 정리 화면에서 금액을 고칠 때마다 바뀌는 글자 */
 function live(){if(S.view!='pay')return;const c=calc(rec());for(const e of $$('[data-out]')){const k=e.dataset.out,v=c[k],none=!v&&e.dataset.no;e.textContent=none?'없어요':won(v)+'원';e.className=none?'no':''}
- for(const e of $$('[data-kt]')){const i=rec().items[e.dataset.kt];if(i){e.firstChild.innerHTML=kindOf(i);e.classList.toggle('on',!!i.to&&!i.sid);e.classList.toggle('pl',typeOf(i)=='out');e.lastChild.textContent=old(i)}}
+ for(const e of $$('[data-kt]')){const i=rec().items[e.dataset.kt];if(i){e.firstChild.innerHTML=kindOf(i);e.classList.toggle('on',!!i.to&&!i.sid);e.lastChild.textContent=old(i)}}
  for(const e of $$('[data-day]')){const d=rec().items[e.dataset.day]?.d||'',v=iso(d,M[S.pm]);e.previousElementSibling.textContent=d||'날짜';e.parentNode.classList.toggle('on',!!d);if(e!=document.activeElement&&e.value!=v)e.value=v}
  {const q=at(),b=$('[data-next]');if(b){const n=rec().items.some(i=>i.k==q);b.textContent=q=='once'?n?'다음':'없어요':!keep(q)?'다음':n?'바뀐 게 없어요':'없어요';return tot()}}$('#ks').innerHTML=keptBy();
  $('#kp').textContent=won(Math.abs(c.kept))+'원';$('#vb').textContent=c.kept<0?'더 썼어요':'모았어요';tot()}
@@ -288,9 +288,9 @@ let tt;const toast=(s,label,fn)=>{const t=$('#toast');t.innerHTML=`<span>${esc(s
 const two=(ok='완료',x='<button data-cancel>취소</button>')=>`<div class="two">${x}<button class="ok" ${ok=='완료'||ok=='닫기'?'data-close':'data-ok'}>${ok}</button></div>`;
 /* 이름과 금액을 바로 고치고, x로 지우는 줄 */
 const grip=n=>`<button class="grip" aria-label="${esc(n||'새 항목')} 순서 옮기기">${GR}</button>`;
-/* 일회성 지출은 이름, 구분, 날짜, 금액이 한 줄에 들어가요. 그냥 지출이면 구분은 화살표만, 다른 구분이면 아래에 글자로 보여요 */
+/* 일회성 지출은 이름, 날짜, 금액이 한 줄에 들어가고, 구분은 다른 묶음처럼 아래에 보여요 */
 const knd=i=>`<button class="kn${i.to&&!i.sid?' on':''}" data-sheet="kd:${i.kt}" data-kt="${i.kt}"><span>${kindOf(i)}</span>${CV}<em></em></button>`,day=i=>`<label class="dt"><span></span><input type="date" data-day="${i.kt}" aria-label="${esc(i.n||'새 항목')} 날짜"></label>`,one=i=>i.kt!=null&&i.k=='once';
-const rows=l=>l.map(i=>`<div class="row${one(i)?' one':''}"${i.g?` data-k="${i.x}"`:''}>${i.g?grip(i.n):''}<span class="nw"><input class="nm" data-nm="${i.r}" placeholder="${i.ph}" aria-label="이름" autocomplete="off" maxlength="40" value="${esc(i.n)}">${i.d&&i.k!='once'?`<small>${esc(i.d)}</small>`:''}</span>${one(i)?knd(i)+day(i):''}${inp(i.r,i.a,(i.n||'새 항목')+' 금액')}<button class="x" data-rm="${i.r}" aria-label="${esc(i.n||'새 항목')} 지우기">${X}</button>${i.kt==null||one(i)?'':knd(i)}</div>`).join('');
+const rows=l=>l.map(i=>`<div class="row${one(i)?' one':''}"${i.g?` data-k="${i.x}"`:''}>${i.g?grip(i.n):''}<span class="nw"><input class="nm" data-nm="${i.r}" placeholder="${i.ph}" aria-label="이름" autocomplete="off" maxlength="40" value="${esc(i.n)}">${i.d&&i.k!='once'?`<small>${esc(i.d)}</small>`:''}</span>${one(i)?day(i):''}${inp(i.r,i.a,(i.n||'새 항목')+' 금액')}<button class="x" data-rm="${i.r}" aria-label="${esc(i.n||'새 항목')} 지우기">${X}</button>${i.kt==null?'':knd(i)}</div>`).join('');
 /* 항목의 구분 */
 const typeOf=i=>i.sid?'sub':i.to?i.int!=null?'loan':'save':isBill(i)?'bill':'out',KT={out:'지출',sub:'구독',bill:'공과금',save:'저축',loan:'대출상환'};
 const kindOf=i=>{const t=typeOf(i);return KT[t]+(!i.to||i.sid?'':!acn(i.to)?' · 지운 자산':t=='loan'?` · 원금 ${won(svOf(i))}원 · 이자 ${won(spOf(i))}원`:` · ${esc(acn(i.to))}`)};
