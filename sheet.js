@@ -71,8 +71,11 @@ function page(i,all){
  const th=wide([{h:34,c:[[3,'월별 흐름',{b:1,s:13}]]},{h:26,u:1,c:[[3,'달',HD],...[[5,'월급'],[9,'쓴 돈'],[11,'모은 돈'],[17,'모은 비율'],[21,'총자산'],[23,'지난달보다']].map(([c,t])=>[c,t,{...HD,...RT}])]},
   ...ms.map(({x,t,c,on})=>{const s=T(x,'sal'),n={n:NUM,...RT};return{u:1,c:[[3,`${x.y}년 ${x.m}월`,x==m?{b:1}:{}],...on?[[5,s,n],[9,T(x,'spent'),n],[11,T(x,'kept'),{...n,b:1,k:T(x,'kept')<0?X.red:X.ac}],[15,s>0?bars([Math.max(0,T(x,'kept'))],s,X.bar):''],[17,s>0?T(x,'kept')/s:'',{n:PCT,...RT}]]:[[5,no,{k:X.sub,...RT}]],[21,t,{...n,b:1}],[23,c===''?'':chg(c),c===''?{}:ck(c)]],m:[[15,2]]}}),
   ...ok.length>1?[{h:36,c:[[3,'한 달 평균',{b:1,k:X.sub}],...[[5,'sal'],[9,'spent'],[11,'kept']].map(([c,k])=>[c,av(k),{n:NUM,b:1,k:X.ink2,...RT}]),[17,av('sal')>0?av('kept')/av('sal'):'',{n:PCT,k:X.ink2,...RT}]]}]:[]])+2;
- if(r1){const f=c=>[th,c,ms.length+1,1],text={color:X.sub,fontSize:11},opt={width:590,height:216,backgroundColor:X.card,legend:{position:'none'},hAxis:{textStyle:text},vAxis:{textStyle:text,gridlines:{color:X.line},baselineColor:X.seg,format:'short'},chartArea:{left:56,top:16,width:'84%',height:'74%'}};
-  charts.push({type:'COLUMN',r:r1+2,c:3,from:[f(3),f(9),f(11)],opt:{...opt,isStacked:true,bar:{groupWidth:'36%'},colors:[X.mid,X.ac],legend:{position:'top',textStyle:{color:X.ink2,fontSize:11}}}},{type:'LINE',r:r1+2,c:15,from:[f(3),f(21)],opt:{...opt,colors:[X.ac],lineWidth:3,pointSize:7}})}
+ /* 그래프가 카드를 다 덮어요. 구글 시트가 그래프에 두르는 테두리가 카드 윤곽이 돼요. chartArea를 넣으면 구글 시트가 그래프를 그리지 않아요 */
+ if(r1){const f=c=>[th,c,ms.length+1,1],text={color:X.sub,fontSize:11},opt={width:627,height:276,backgroundColor:X.card,titleTextStyle:{color:X.ink,fontSize:17,bold:true},legend:{position:'none'},hAxis:{textStyle:text}},axis={textStyle:text,gridlines:{color:X.line},baselineColor:X.seg};
+  /* 총자산 선은 가장 적은 달과 많은 달 둘레만 보여줘요 */
+  const lo=Math.min(...SA),hi=Math.max(...SA),u=10**Math.floor(Math.log10(Math.max(hi-lo,Math.abs(hi)/50,10))),view={min:Math.floor((lo-u/4)/u)*u,max:Math.ceil((hi+u/4)/u)*u};
+  charts.push({type:'COLUMN',r:r1,c:2,from:[f(3),f(9),f(11)],opt:{...opt,title:'쓴 돈과 모은 돈',vAxis:axis,isStacked:true,bar:{groupWidth:'36%'},colors:[X.mid,X.ac],legend:{position:'top',textStyle:{color:X.ink2,fontSize:11}}}},{type:'LINE',r:r1,c:14,from:[f(3),f(21)],opt:{...opt,title:'총자산',vAxis:{...axis,viewWindow:view},colors:[X.ac],lineWidth:3,pointSize:7}})}
 
  /* 같은 모양끼리 번호를 붙여서 짧게 보내요 */
  const look=[],no_={},num=s=>{const k=JSON.stringify([s.g||X.bg,s.k||X.ink,s.s||10,s.b?1:0,s.a||'left',s.n||'']);return no_[k]??=look.push(JSON.parse(k))-1};
