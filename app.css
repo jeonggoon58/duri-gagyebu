@@ -205,3 +205,8 @@ textarea.sh1{height:110px;margin-top:10px}
 .code{margin:16px 0;padding:18px 8px;border-radius:14px;background:var(--soft);text-align:center;font-size:min(1.6471rem,7.4vw);font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ac);white-space:nowrap;-webkit-user-select:all;user-select:all}.sh .code{margin:4px 0 12px}[data-lk=send]{flex:2!important}
 /* 단축어 만드는 차례 */
 .cp{display:flex;gap:8px}.cp .wide{flex:1;margin:0}.how{counter-reset:n;list-style:none;margin:0;padding:0}.how li{counter-increment:n;position:relative;padding:9px 0 9px 38px}.how li::before{content:counter(n);position:absolute;left:0;top:9px;width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--ac);font-size:.7647rem;font-weight:800;line-height:24px;text-align:center}.how b{display:block;font-size:.9412rem;font-weight:700;line-height:1.4118rem}.how small{display:block;font-size:.8235rem;line-height:1.2353rem;color:var(--ink2);font-weight:500}
+/* 월급 정리를 차례로 물어보는 화면 */
+.qn{display:flex;gap:6px}.qn i{width:26px;height:4px;border-radius:9px;background:var(--soft)}.qn .on{background:var(--fill)}
+.qs .top .tx{color:var(--ink2);margin-right:-6px}.qs .say{line-height:1.4;margin-top:14px;margin-bottom:18px}
+.qs .grp h2{display:flex;min-height:54px}.qs .grp h2 b{font-weight:800;font-variant-numeric:tabular-nums}.qs .grp:not(:has(h2)){padding-top:10px}
+.kn em{margin-left:auto;font-style:normal;color:var(--ink2);white-space:nowrap;flex:none}.kn:has(em:not(:empty)){flex-wrap:wrap;row-gap:0}.kn:has(em:not(:empty)) span{max-width:calc(100% - 14px)}

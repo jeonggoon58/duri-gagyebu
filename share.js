@@ -17,6 +17,8 @@ function merge(b,l,r,k){if(eq(l,r))return l;
  if(Array.isArray(l)&&Array.isArray(r))return ID[k]&&[...l,...r].every(x=>x&&typeof x=='object')?list(b||[],l,r,k):[...l,...r.filter(x=>!l.includes(x)&&!(b||[]).includes(x))];
  /* 한쪽이 비우는 사이 다른 쪽이 정리를 마쳤으면, 마친 내용을 통째로 */
  if(b&&l&&r&&b.items&&!b.done&&!!l.done!=!!r.done){const[f,z]=l.done?[l,r]:[r,l];if(!z.items.length&&!z.sal&&!z.hold==!b.hold)return f}
+ /* 한쪽은 저절로 채워진 그대로(auto)이고 다른 쪽은 사람이 고쳤으면, 고친 쪽을 써요. 저절로 채워진 쪽에서는 구독 탭과 자산 탭에서 바꾼 것만 받아요 */
+ if(b&&l&&r&&b.items&&l.items&&r.items&&!l.auto!=!r.auto){const z=l.auto?l:r,at=i=>z.items.find(j=>j.u==i.u),q={...b,items:[...b.items.filter(i=>!i.sid||at(i)).map(i=>{const j=at(i);return j?.sid?j:j&&i.to&&!j.to?{...i,to:undefined,int:undefined}:i}),...z.items.filter(i=>i.sid&&!b.items.some(j=>j.u==i.u))]};if(l.auto)l=q;else r=q}
  if(l&&r&&typeof l=='object'&&typeof r=='object'){const o={};for(const x of new Set([...Object.keys(l),...Object.keys(r)])){const v=merge((b||{})[x],l[x],r[x],x);if(v!==undefined)o[x]=v}return o}
  return l}
 function list(b,l,r,k){const id=ID[k],map=a=>new Map(a.map(i=>[id(i),i])),X=map(b),Y=map(l),Z=map(r),out=new Map;
@@ -39,8 +41,10 @@ function mend(d,b,l,r){d=JSON.parse(JSON.stringify(d));const sv=(o,id)=>[...o.mo
  return d}
 /* 이 폰에만 새 달이 열려 있으면 견줄 내용에도 새 달을 열어요. 저마다 자기 지난달로 만들어야, 먼저 연 폰의 옛 내용이 새 달에 남지 않아요 */
 const grow=d=>{const t=ID.months,z=t(M.at(-1));d=JSON.parse(JSON.stringify(d));for(let p;t(p=d.months.at(-1))<z;){p.subs=past(p,d.subs);p.box={...d.box};p.acc=snap(d.acc);d.months.push({y:Math.floor(t(p)/12),m:t(p)%12+1,j:carry(p.j,'j',d.subs,d.acc),e:carry(p.e,'e',d.subs,d.acc)})}return d};
+/* 저절로 채워진 달은 두 폰이 같은 셈으로 다시 채워서 견줘요. 그래야 채워진 것이 사람이 고친 것으로 보이지 않아요 */
+const full=d=>{d=JSON.parse(JSON.stringify(d));d.months.forEach((_,x)=>W.forEach(w=>fillM(d.months,x,w,d.subs,d.acc)));return d};
 /* 함께 쓰는 내용. 폰마다 다른 것(쓰는 사람, 숨김, 백업한 날, 구독 계정의 아이디와 비밀번호)은 빼요. 추가 입출금은 달을 옮겨 다녀서 따로 모아요 */
-function shared(){ids();const d=JSON.parse(JSON.stringify({v:1,name:N,box:BOX,payday:P.pay,months:M,acc:AC,subs:SUBS,bill:BILL,ord:ORD}));d.ext=[];for(const s of d.subs){delete s.uid;delete s.pw}for(const m of d.months){for(const i of m.ext)d.ext.push({...i,mo:m.y*12+m.m});delete m.ext}return d}
+function shared(){if(S.view!='pay')refill();ids();const d=JSON.parse(JSON.stringify({v:1,name:N,box:BOX,payday:P.pay,months:M,acc:AC,subs:SUBS,bill:BILL,ord:ORD}));d.ext=[];for(const s of d.subs){delete s.uid;delete s.pw}for(const m of d.months){for(const i of m.ext)d.ext.push({...i,mo:m.y*12+m.m});delete m.ext}return d}
 const lower=d=>{const o=JSON.parse(JSON.stringify(d)),t=m=>m.y*12+m.m;for(const m of o.months)m.ext=[];for(const{mo,...i}of o.ext||[])(o.months.find(m=>t(m)==mo)||o.months.at(-1)).ext.push(i);delete o.ext;return o};
 /* KP: 상대가 구독을 지웠다가 되돌려도 이 폰의 계정이 남게 기억해 둬요 */
 const KP=new Map;
@@ -90,7 +94,7 @@ const where=()=>{const l=shared(),m=l.months.at(-1),z=w=>!!m[w].done||w==P.me&&P
 /* 이 폰에서 무엇을 고쳤는지 (s 월급, i 지출, x 추가 입출금, c 자산, b 구독). 순서나 숨김만 바꾼 건 알리지 않아요. set: 이달 정리를 마쳤거나 비운 사람 */
 function what(p,l){p=grow(p);const add=new Set,fix=new Set,ms=new Set,set={},sig=[];let fin=0,wipe=0;
  const cmp=(k,x,y,id,ks,ok=()=>1)=>{const X=new Map((x||[]).filter(ok).map(i=>[id(i),i]));let n=0;for(const i of(y||[]).filter(ok)){const o=X.get(id(i));X.delete(id(i));if(o&&ks.every(z=>eq(o[z]??'',i[z]??'')))continue;(o?fix:add).add(k);n=1;sig.push([k,id(i),ks.map(z=>i[z]??'')])}for(const z of X.keys()){fix.add(k);n=1;sig.push([k,z])}return n};
- for(const m of l.months){const q=p.months.find(o=>ID.months(o)==ID.months(m));if(q)for(const w of W){const x=q[w],y=m[w];let n=cmp('i',x.items,y.items,ID.items,['n','a','to','int'],i=>i.n||i.a);if((x.sal||0)!=(y.sal||0)){fix.add('s');n=1;sig.push([w,y.sal])}if(!x.done!=!y.done){if(y.done)n=fin=1;if(m==l.months.at(-1))set[w]=!!y.done;sig.push([w,!!y.done])}if(!x.hold&&y.hold)wipe=1;if(n)ms.add(m.m)}}
+ for(const m of l.months){const q=p.months.find(o=>ID.months(o)==ID.months(m));if(q)for(const w of W){const x=q[w],y=m[w];if(y.auto)continue;let n=cmp('i',x.items,y.items,ID.items,['n','a','to','int'],i=>i.n||i.a);if((x.sal||0)!=(y.sal||0)){fix.add('s');n=1;sig.push([w,y.sal])}if(!x.done!=!y.done){if(y.done)n=fin=1;if(m==l.months.at(-1))set[w]=!!y.done;sig.push([w,!!y.done])}if(!x.hold&&y.hold)wipe=1;if(n)ms.add(m.m)}}
  cmp('x',p.ext,l.ext,ID.ext,['n','a','d','ac','w','in','to']);
  /* 비우기는 자산 금액의 적는 방식만 바꾸고, 사람 이름을 고치면 통장 이름도 따라 바뀌어요 */
  cmp('c',p.acc,l.acc,ID.acc,[...eq(p.name,l.name)?['n']:[],...wipe?[]:['b']]);cmp('b',p.subs,l.subs,ID.subs,['n','a']);
@@ -119,10 +123,10 @@ async function sync(quick){if(!C||!still())return;if(busy){again=true;return}bus
     else if(raw||!B||h.t!=B.t){const r=await get(c);if(c!=C)return;if(!r)continue;if(r.s!=c.s||r.i!=c.i)throw'key';const o=await unseal(r.c,c.key);if(c!=C)return;to=o.to;
      if(!calmNow()){again=true;return}
      /* 보냈는데 답을 못 받은 것이 들어가 있으면, 그것까지 맞춘 것으로 봐요 */
-     const l=shared(),mine=B&&!raw&&B.p&&o.w?.[c.id]==B.p.n;if(mine)tell(c,B.d,B.p.d);const b=B&&!raw&&grow(mine?B.p.d:B.d),g=b?grow(o.d):o.d;
+     const l=shared(),mine=B&&!raw&&B.p&&o.w?.[c.id]==B.p.n;if(mine)tell(c,B.d,B.p.d);const b=B&&!raw&&full(grow(mine?B.p.d:B.d)),g=b?full(grow(o.d)):o.d;
      const d=raw?o.d:c.f?l:B?mend(merge(b,l,g),b,l,g):merge(null,o.d,l),was=B;B={t:r.t,d:o.d,w:o.w};
      /* 합친 내용을 먼저 저장하고, 맞춘 표시는 그다음에. 중간에 꺼져도 잃는 게 없어요 */
-     if(!eq(d,l)){try{apply(d)}catch(e){B=was;throw e}draw(1);toast(`${o.by&&o.by!=P.me?N[o.by]+' 님이':'다른 폰에서'} 고친 내용을 가져왔어요`)}
+     if(!eq(d,l)){try{apply(d)}catch(e){B=was;throw e}draw(1);/* 저절로 채운 표시만 바뀐 것은 알리지 않아요 */const na=x=>str({...x,months:x.months.map(m=>({...m,j:{...m.j,auto:0},e:{...m.e,auto:0}}))});if(na(d)!=na(l))toast(`${o.by&&o.by!=P.me?N[o.by]+' 님이':'다른 폰에서'} 고친 내용을 가져왔어요`)}
      keep(BK,B)}}
    /* 상대 폰이 새 보관함으로 옮겼으면 따라가요. 옮길 때의 내용을 맞춘 기준으로 삼아서 이 폰에만 적은 것도 남아요 */
    if(to&&!c.r){C={r:to.r,a:to.a,key:to.k,id:nid(),...c.n?{n:1}:{},...c.f?{f:1}:{}};B={t:'-',d:B.d,w:{}};tok='';mk=null;keep(BK,B);keep(CK,C);if(C.n)ring(C).catch(()=>{});kick(0);return}
