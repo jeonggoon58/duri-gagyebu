@@ -216,5 +216,5 @@ textarea.sh1{height:110px;margin-top:10px}
 .one .kn{flex:1 1 calc(100% - 5.4rem - 48px);min-width:0;order:1}.one .dt{order:2}
 /* 자리가 되면 날짜를 이름과 같은 줄로. 날짜와 금액은 한 칸처럼 붙여요 */
 .grp[data-g=once]{container-type:inline-size}
-@container (min-width:17rem){.grp .row.one{gap:0}.one .nw{flex:1 1 0;min-width:0;margin-right:8px}.one .kn{flex:0 0 100%}.one .kn::after{inset:0 0 -5px}.one .dt,.grp .row.one .n{z-index:1}
+@container (min-width:17rem){.grp .row.one{gap:0}.one .nw{flex:1 1 0;min-width:0;margin-right:8px}.one .kn{flex:0 0 100%}.one .kn::after{inset:0 0 -5px}.one .dt,.grp .row.one .n{z-index:1}.one .x{margin-left:8px}
 .one .dt{order:0;width:3.3rem;height:calc(2.3529rem + 4px);margin:0;padding:0 0 0 12px;justify-content:flex-start;border-radius:11px 0 0 11px}.one .dt input{top:0;height:100%}.grp .row.one .n{min-width:5.8rem;padding-left:4px;border-radius:0 11px 11px 0}.grp .row.one .n input{padding-left:4px}}
