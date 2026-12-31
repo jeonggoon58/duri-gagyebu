@@ -57,9 +57,9 @@ function load(){let raw=null;try{raw=localStorage.getItem(KEY)}catch{}
 
 /* ── 백업 ── 글자 한 덩어리로 묶어서 파일이나 복사로 꺼내요 */
 const pack=pw=>{const d=copy(dump());if(!pw)for(const s of d.subs){delete s.uid;delete s.pw}let r='';for(const c of new TextEncoder().encode(JSON.stringify(d)))r+=String.fromCharCode(c);r=btoa(r);return`둘이가계부백업.${r.length}.${r}`};
-function unpack(t){const m=String(t).normalize('NFC').replace(/\s/g,'').match(/둘이가계부백업\.(\d+)\.([A-Za-z0-9+/=]+)/);if(!m)throw'둘이가계부 백업이 아니에요. 백업한 내용을 그대로 넣어주세요';
- if(m[2].length<+m[1])throw'내용이 중간에 잘렸어요. 처음부터 끝까지 다시 복사해 주세요';
- try{return norm(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[2].slice(0,+m[1])),c=>c.charCodeAt(0)))))}catch{throw'백업 내용을 읽지 못했어요. 다시 복사해 주세요'}}
+const packed=(t,n)=>String(t).normalize('NFC').replace(/\s/g,'').match(new RegExp(`둘이가계부${n}\\.(\\d+)\\.([A-Za-z0-9+/=]+)`)),open64=m=>{if(m[2].length<+m[1])throw'내용이 중간에 잘렸어요. 처음부터 끝까지 다시 복사해 주세요';return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[2].slice(0,+m[1])),c=>c.charCodeAt(0))))};
+function unpack(t){const m=packed(t,'백업');if(!m)throw'둘이가계부 백업이 아니에요. 백업한 내용을 그대로 넣어주세요';
+ try{return norm(open64(m))}catch(e){throw typeof e=='string'&&e.startsWith('내용이')?e:'백업 내용을 읽지 못했어요. 다시 복사해 주세요'}}
 const today=(d=new Date)=>{return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 async function giveFile(t){const f=new File([t],`둘이가계부_백업_${today()}.txt`,{type:'text/plain'});
  if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return true}catch(e){if(e.name=='AbortError')return false}
@@ -404,6 +404,17 @@ function fill(t){const p=rec(),{sal,o}=parse(t),z=s=>s.replace(/[\s·()]/g,''),u
  for(const r of o){if(r.ok)continue;const a=z(r.n),i=a.length>1&&base.find(i=>!used.has(i)&&z(i.n)&&i.k!='once'&&(z(i.n).includes(a)||a.includes(z(i.n))||/^관리비/.test(i.n)&&a.startsWith('관리비')));if(i)put(i,r);else{p.items.push({n:r.n,a:r.a,k:'once',d:r.d||''});neu++}}
  if(S.pm==L)for(const s of SUBS){const i=s.w==S.who&&mate(s,p);if(i&&used.has(i))s.a=i.a}
  return[hit,neu,inc]}
+/* 묶음까지 나눠 둔 한 달 정리: 두 사람 것을 한 번에 채워요. 이름이 같은 항목은 금액만 바꾸고, 적어 둔 다른 항목과 자산 금액은 그대로예요 */
+function fillAll(p){let d;try{d=open64(p);if(!Array.isArray(d.who))throw 0}catch(e){throw typeof e=='string'?e:'내용을 읽지 못했어요. 다시 복사해 주세요'}
+ const m=M.find(m=>m.y==d.y&&m.m==d.m),l=d.who.map(p=>({p,w:W.find(w=>N[w].trim()==p.n)||p.w})),A=v=>Math.max(0,Math.min(1e12,Math.trunc(+v)||0)),z=s=>s.replace(/[\s·()]/g,''),miss=new Set;let sub=0;
+ if(!m)throw`${+d.m}월 정리가 이 폰에 없어요`;if(l.some(({w})=>!W.includes(w))||new Set(l.map(o=>o.w)).size<l.length)throw'누구의 정리인지 알 수 없어요. 설정에서 이름을 확인해 주세요';
+ const say=l.map(({p,w})=>{const r=m[w],base=r.items.slice(),used=new Set;let c=0;delete r.auto;r.sal=A(p.sal);if(A(p.bal))r.bal=A(p.bal);
+  for(const[x,i]of p.items.entries()){const n=String(i.n).slice(0,40),/* 두 폰에 똑같이 넣어도 같은 줄로 알아보게 */u=`d${w}${m.y}${m.m}-${x}`,k=K[i.k]?i.k:'once',dt=/^\d\d\.\d\d$/.test(i.d)?i.d:'';/* 구독 탭에 적은 구독은 그대로 넣고, 묶음에는 나머지만 남겨요 */let a=A(i.a);if(i.sub){if(m==M[L])for(const s of SUBS)if(s.w==w&&!r.items.some(b=>b.sid==s.id))r.items.push(subIt(s));const l=r.items.filter(b=>b.sid);if(l.length){sub=1;a-=sum(l,b=>b.a);if(a<=0)continue}}
+   const t=i.to&&(AC.find(a=>z(a.n)==z(i.to))||AC.find(a=>a.id==guess(i.int!=null?'loan':'save',i.to)));if(i.to&&!t)miss.add(i.to);let o=base.find(b=>!used.has(b)&&z(b.n)==z(n)&&(k=='once'?b.k==k&&b.a==a&&(!b.d||b.d==dt):b.k!='once'));c++;
+   if(o){used.add(o);if(o.sid)continue;o.a=a;if(o.k=='once'&&dt)o.d=dt}else r.items.push(o={...(r.items.some(b=>b.u==u)?{}:{u}),n,a,k,d:dt,...(i.pct?{pct:A(i.pct)}:{})});
+   if(t&&(!o.to||i.int!=null)){delete o.bl;o.to=t.id;if(i.int!=null)o.int=Math.min(a,A(i.int));else delete o.int}}
+  return`${N[w]} ${c}개`});
+ return`${say.join(', ')}를 채웠어요${sub?'. 구독 탭에 적은 구독은 구독료에서 뺐어요':''}${miss.size?`. ${[...miss].join(', ')} 자산이 없어서 지출로 넣었어요`:''}`}
 
 /* ── 누르기와 쓰기 ── */
 const flash=(b,t)=>{b._o??=b.textContent;clearTimeout(b._t);b.textContent=t;b.classList.add('yes');b._t=setTimeout(()=>{b.textContent=b._o;b.classList.remove('yes')},1500)};
@@ -453,7 +464,7 @@ function blank(f,t,q){const x=rec().items.findIndex(i=>i.nw&&i.n.trim()&&!i.a&&(
 function finish(){if(blank(finish,'빼고 정리하기'))return;
  tidy();const r=rec(),re=r.done,s=S.snap;S.snap='';r.done=true;delete r.auto;for(const i of M[S.pm].ext)if(i.w==S.who&&i.wait){delete i.wait;if(!acn(i.ac))i.ac=BOX[i.w]}if(re){const c=state()!=s;go(S.from);if(c)toast('고친 내용을 저장했어요','되돌리기',undo(s))}else{S.mi=L;go('home');toast(`${N[S.who]} ${M[S.pm].m}월 정리를 저장했어요`,'백업하기',()=>sheet('bk'))}}
 function save(){const k=kind.split(':')[0],x=kind.split(':')[1];if(CL.has(k))return CL.save(k);if(SX.has(k))return SX.save(k);
- if(k=='memo'){const s=back,r=fill($('#memo').value);if(!r)return $('#memo').value.trim()?warn('금액을 찾지 못했어요. 한 줄에 하나씩 "이름 금액"으로 적어주세요'):$('#memo').focus();via='ok';S.memo='';shut();return toast(`${r[0]}개를 채웠어요${r[1]?`. 새로운 ${r[1]}개는 일회성 지출에 넣었어요`:''}${r[2]?`. 들어온 돈 ${r[2]}개는 추가 입출금에 적었어요`:''}`,'되돌리기',undo(s))}
+ if(k=='memo'){const s=back,p=packed($('#memo').value,'정리');if(p){let t;try{t=fillAll(p)}catch(e){restore(s);return warn(typeof e=='string'?e:'내용을 읽지 못했어요. 다시 복사해 주세요')}via='ok';S.memo='';shut();return toast(t,'되돌리기',undo(s))}const r=fill($('#memo').value);if(!r)return $('#memo').value.trim()?warn('금액을 찾지 못했어요. 한 줄에 하나씩 "이름 금액"으로 적어주세요'):$('#memo').focus();via='ok';S.memo='';shut();return toast(`${r[0]}개를 채웠어요${r[1]?`. 새로운 ${r[1]}개는 일회성 지출에 넣었어요`:''}${r[2]?`. 들어온 돈 ${r[2]}개는 추가 입출금에 적었어요`:''}`,'되돌리기',undo(s))}
  if(k=='kd'){const s=back,i=rec().items[x],o=i.sid,n=SUBS.length,e=putK();if(e){warn(e[0]);return e[1].focus()}via='ok';shut();if(o!=i.sid||SUBS.length>n)toast(i.sid?`${jo(i.n,'을','를')} 구독 탭에도 적었어요`:`${jo(i.n,'을','를')} 구독 탭에서 지웠어요`,'되돌리기',undo(s));return}
  if(k=='ext'){const s=back;if(!num($('#xa').value)){warn('금액을 적어주세요');return $('#xa').focus()}const e=xBad();if(e){warn(e);return $('#xt').focus()}const i=putX(),t=!i.wait&&acn(i.to||i.ac);via='ok';shut();const m=M.find(m=>m.ext.includes(i));return toast(t?`${m==M[S.view=='log'?S.mi:L]?'':m.m+'월 · '}${i.to?`${won(i.a)}원을 ${t}에 옮겼어요`:`${t}${i.in?'에':'에서'} ${won(i.a)}원 ${i.in?'넣었어요':'뺐어요'}`}`:'저장했어요','되돌리기',undo(s))}
  if(k=='cs'){flush();const s=state(),n=SUBS.length;try{localStorage.setItem(OLD,JSON.stringify(dump()))}catch{}for(const x of SUBS){const r=M[L][x.w],i=mate(x,r);if(i&&!r.done)r.items.splice(r.items.indexOf(i),1)}SUBS.length=0;via='ok';shut();return toast(`구독 ${n}개를 비웠어요`,'되돌리기',undo(s))}
