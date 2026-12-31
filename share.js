@@ -16,7 +16,7 @@ function merge(b,l,r,k){if(eq(l,r))return l;
  if(k!==undefined&&k!='months'){if(eq(b,r))return l;if(eq(b,l))return r}
  if(Array.isArray(l)&&Array.isArray(r))return ID[k]&&[...l,...r].every(x=>x&&typeof x=='object')?list(b||[],l,r,k):[...l,...r.filter(x=>!l.includes(x)&&!(b||[]).includes(x))];
  /* 한쪽이 비우는 사이 다른 쪽이 정리를 마쳤으면, 마친 내용을 통째로 */
- if(b&&l&&r&&b.items&&!b.done&&!!l.done!=!!r.done){const[f,z]=l.done?[l,r]:[r,l];if(!z.items.length&&!z.sal&&!z.hold==!b.hold)return f}
+ if(b&&l&&r&&b.items&&!b.done&&!!l.done!=!!r.done){const[f,z]=l.done?[l,r]:[r,l];if(!z.items.length&&!z.sal&&!z.bal&&!z.hold==!b.hold)return f}
  /* 한쪽은 저절로 채워진 그대로(auto)이고 다른 쪽은 사람이 고쳤으면, 고친 쪽을 써요. 저절로 채워진 쪽에서는 구독 탭과 자산 탭에서 바꾼 것만 받아요 */
  if(b&&l&&r&&b.items&&l.items&&r.items&&!l.auto!=!r.auto){const z=l.auto?l:r,at=i=>z.items.find(j=>j.u==i.u),q={...b,items:[...b.items.filter(i=>!i.sid||at(i)).map(i=>{const j=at(i);return j?.sid?j:j&&i.to&&!j.to?{...i,to:undefined,int:undefined}:i}),...z.items.filter(i=>i.sid&&!b.items.some(j=>j.u==i.u))]};if(l.auto)l=q;else r=q}
  if(l&&r&&typeof l=='object'&&typeof r=='object'){const o={};for(const x of new Set([...Object.keys(l),...Object.keys(r)])){const v=merge((b||{})[x],l[x],r[x],x);if(v!==undefined)o[x]=v}return o}
@@ -59,7 +59,7 @@ const TE=new TextEncoder,AD=TE.encode('duri-gagyebu/1'),b64=u=>{let r='';for(con
 async function derive(w,s,i){return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(s),iterations:i},await crypto.subtle.importKey('raw',TE.encode(w.normalize('NFKC').trim()),'PBKDF2',false,['deriveBits']),256))}
 const aes=k=>crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['encrypt','decrypt']);
 async function seal(o,k){const iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AD},await aes(k),TE.encode(JSON.stringify(o)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u)}
-async function unseal(c,k){let o;try{const u=un(c);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:AD},await aes(k),u.slice(12))))}catch{throw'key'}if(o.go)o.to=o.go;if(o.v>5&&!o.to)throw'new';if(o.d)up(o.d);return o}
+async function unseal(c,k){let o;try{const u=un(c);o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:AD},await aes(k),u.slice(12))))}catch{throw'key'}if(o.go)o.to=o.go;if(o.v>6&&!o.to)throw'new';if(o.d)up(o.d);return o}
 
 /* ── 보관함과 주고받기 ── */
 async function call(u,o={}){const a=new AbortController,t=setTimeout(()=>a.abort(),20000);try{const r=await fetch(u,{...o,signal:a.signal,cache:'no-store'});let j=null;try{j=await r.json()}catch{}return{s:r.status,j,e:j?.error?.status||'',m:String(j?.error?.message||'')}}catch{throw'net'}finally{clearTimeout(t)}}
@@ -77,8 +77,8 @@ async function room(c,p,o){const body=JSON.stringify(o),r=await call(PU+p,{metho
  if(r.j?.error=='full')throw'full';if(busyErr(r))throw'net';if(r.j?.error=='who')throw'deny';if(r.s==403)throw'net';if(r.s==413)throw'big';if(!r.j||![200,404,409].includes(r.s))throw'code';return r}
 async function get(c,q=''){if(c.r){const r=await room(c,'/get',q?{peek:1}:{});if(r.s==404)return null;if(!r.j.t)throw'code';return{t:r.j.t,c:r.j.d}}
  const r=await box(c,q);if(r.s==404)return null;if(r.s!=200||!r.j?.updateTime)throw'code';const f=r.j.fields||{};return{t:r.j.updateTime,c:f.c?.bytesValue,s:f.s?.bytesValue,i:+f.i?.integerValue}}
-/* 내가 본 뒤에 다른 폰이 고쳤으면 쓰지 않고 ''을 돌려줘요. 이체가 들어 있으면 5로 보내요. 이체를 모르는 예전 화면이 출금으로 잘못 읽지 않고, 다시 열라고 알려줘요. 새 보관함으로 옮길 때도 같아서, 옮긴 곳을 to 대신 go에 적어요 */
-async function write(c,d,t,w,z,to){const mv=d.ext?.some(i=>i.to),x=await seal({v:mv?5:to?4:3,by:P.me,d,w,...!to?{}:mv?{go:to}:{to}},c.key);if(x.length>1e6)throw'big';
+/* 내가 본 뒤에 다른 폰이 고쳤으면 쓰지 않고 ''을 돌려줘요. 이체가 들어 있으면 5로 보내요. 이체를 모르는 예전 화면이 출금으로 잘못 읽지 않고, 다시 열라고 알려줘요. 새 보관함으로 옮길 때도 같아서, 옮긴 곳을 to 대신 go에 적어요. 용돈 잔액이 있으면 6: 예전 화면이 잔액을 빠뜨린 채 덮어쓰지 않게 해요 */
+async function write(c,d,t,w,z,to){const bal=d.months?.some(m=>W.some(w=>m[w].bal)),mv=bal||d.ext?.some(i=>i.to),x=await seal({v:bal?6:mv?5:to?4:3,by:P.me,d,w,...!to?{}:mv?{go:to}:{to}},c.key);if(x.length>1e6)throw'big';
  if(c.r){const r=await room(c,t?'/put':'/new',{d:x,...t?{t}:z});if(r.s!=200)return'';if(!r.j.t)throw'code';if(z)z.until=r.j.until;return r.j.t}
  const body=JSON.stringify({fields:{c:{bytesValue:x},s:{bytesValue:c.s},i:{integerValue:String(c.i)},v:{integerValue:'1'}}});
  const r=await box(c,'?currentDocument.'+(t?'updateTime='+encodeURIComponent(t):'exists=false'),{method:'PATCH',body,keepalive:body.length<60000});
@@ -101,7 +101,7 @@ const where=()=>{const l=shared(),m=l.months.at(-1),z=w=>!!m[w].done||w==P.me&&P
 /* 이 폰에서 무엇을 고쳤는지 (s 월급, i 지출, x 추가 입출금, c 자산, b 구독). 순서나 숨김만 바꾼 건 알리지 않아요. set: 이달 정리를 마쳤거나 비운 사람 */
 function what(p,l){p=grow(p);const add=new Set,fix=new Set,ms=new Set,set={},sig=[];let fin=0,wipe=0;
  const cmp=(k,x,y,id,ks,ok=()=>1)=>{const X=new Map((x||[]).filter(ok).map(i=>[id(i),i]));let n=0;for(const i of(y||[]).filter(ok)){const o=X.get(id(i));X.delete(id(i));if(o&&ks.every(z=>eq(o[z]??'',i[z]??'')))continue;(o?fix:add).add(k);n=1;sig.push([k,id(i),ks.map(z=>i[z]??'')])}for(const z of X.keys()){fix.add(k);n=1;sig.push([k,z])}return n};
- for(const m of l.months){const q=p.months.find(o=>ID.months(o)==ID.months(m));if(q)for(const w of W){const x=q[w],y=m[w];if(y.auto)continue;let n=cmp('i',x.items,y.items,ID.items,['n','a','to','int'],i=>i.n||i.a);if((x.sal||0)!=(y.sal||0)){fix.add('s');n=1;sig.push([w,y.sal])}if(!x.done!=!y.done){if(y.done)n=fin=1;if(m==l.months.at(-1))set[w]=!!y.done;sig.push([w,!!y.done])}if(!x.hold&&y.hold)wipe=1;if(n)ms.add(m.m)}}
+ for(const m of l.months){const q=p.months.find(o=>ID.months(o)==ID.months(m));if(q)for(const w of W){const x=q[w],y=m[w];if(y.auto)continue;let n=cmp('i',x.items,y.items,ID.items,['n','a','to','int'],i=>i.n||i.a);if((x.sal||0)!=(y.sal||0)){fix.add('s');n=1;sig.push([w,y.sal])}if((x.bal||0)!=(y.bal||0)){fix.add('s');n=1;sig.push([w,'b',y.bal||0])}if(!x.done!=!y.done){if(y.done)n=fin=1;if(m==l.months.at(-1))set[w]=!!y.done;sig.push([w,!!y.done])}if(!x.hold&&y.hold)wipe=1;if(n)ms.add(m.m)}}
  cmp('x',p.ext,l.ext,ID.ext,['n','a','d','ac','w','in','to']);
  /* 비우기는 자산 금액의 적는 방식만 바꾸고, 사람 이름을 고치면 통장 이름도 따라 바뀌어요 */
  cmp('c',p.acc,l.acc,ID.acc,[...eq(p.name,l.name)?['n']:[],...wipe?[]:['b']]);cmp('b',p.subs,l.subs,ID.subs,['n','a']);

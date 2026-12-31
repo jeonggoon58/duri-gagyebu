@@ -36,13 +36,13 @@ function page(i,all){
  /* 남은 돈이 쌓이는 통장을 바꾸면 두 통장에 같은 금액이 엇갈려요. 직접 고친 것이 아니라서 제자리로 돌려요 */
  for(const g of[W,['j'],['e']]){const ws=g.filter(w=>m[w].done&&!m[w].hold),a=AL.find(a=>ws.length&&a.id==bx(m,ws[0])),l=sum(ws,w=>calc(m[w]).left),o=l&&a&&ws.every(w=>bx(m,w)==a.id)&&a.h==-l&&AL.find(o=>o.h==l);if(o){a.p-=l;a.h=0;o.p+=l;o.h=0}}
  const AS=k=>sum(AL.filter(a=>!a.off),a=>a[k]),end=AS('v'),up=end-AS('s');
- const e=T(m,'sal'),sp=T(m,'spent'),kp=T(m,'kept'),df=k=>T(m,k)-T(pm,k),pc=(a,b)=>`${Math.round(a/b*100)}%`,no='정리 전';
- const kpi=[['총자산',end,`이달에 ${arrow(up)}`,tone(up),SA],['이달에 모은 돈',on.length?kp:no,e>0?`월급의 ${pc(kp,e)}`:'',kp<0?X.red:X.ac,SV('kept')],['이달에 쓴 돈',on.length?sp:no,same?`지난달보다 ${arrow(df('spent'))}`:e>0?`월급의 ${pc(sp,e)}`:'',same?tone(df('spent'),-1):X.sub,SV('spent')],['이달의 월급',on.length?e:no,same?`지난달보다 ${arrow(df('sal'))}`:'',X.sub,SV('sal')]];
+ const e=T(m,'sal'),b=T(m,'bal'),src=b?'들어온 돈':'월급',sp=T(m,'spent'),kp=T(m,'kept'),df=k=>T(m,k)-T(pm,k),pc=(a,b)=>`${Math.round(a/b*100)}%`,no='정리 전';
+ const kpi=[['총자산',end,`이달에 ${arrow(up)}`,tone(up),SA],['이달에 모은 돈',on.length?kp:no,e+b>0?`${src}의 ${pc(kp,e+b)}`:'',kp<0?X.red:X.ac,SV('kept')],['이달에 쓴 돈',on.length?sp:no,same?`지난달보다 ${arrow(df('spent'))}`:e+b>0?`${src}의 ${pc(sp,e+b)}`:'',same?tone(df('spent'),-1):X.sub,SV('spent')],['이달의 월급',on.length?e:no,b?`+ 용돈 잔액 ${won(b)}`:same?`지난달보다 ${arrow(df('sal'))}`:'',X.sub,SV('sal')]];
  lay(kpi.map(([t,v,d,k,l],x)=>[[{h:14},{h:24,c:[[0,t,{k:x?X.sub:X.ink2}]]},{h:42,c:[[0,v,{b:1,s:20,n:NUM,a:'left',...x?{}:{k:X.ac}}]],m:[[0,3]]},{h:22,c:[[0,d,{k,s:9}]]},...last.length>1?[{h:8},{h:38,c:[[0,spark(l,x>1?X.ink2:X.ac)]],m:[[0,3]]}]:[],{h:14}],2+x*6,5,s=>3+x*6,x?X.card:X.tint]));
 
  /* ── 두 사람의 지출 ── */
  const who=w=>{const r=m[w],c=calc(r);if(!r.done)return[{h:36,c:[[0,N[w],{b:1,s:15}]]},none('이달을 정리하지 않았어요')];
-  const s=c.sal>0&&c.spent>=0&&c.kept>=0,l=[{h:36,c:[[0,N[w],{b:1,s:15}],[5,c.sal,{b:1,s:12,n:NUM,...RT}],[4,'월급',{k:X.sub,...RT}]]},{h:16,c:[[0,s?bars([c.spent,c.kept],c.sal,X.mid,X.ac):'']],m:[[0,9]]},{h:26,c:[[0,`쓴 돈 ${won(c.spent)}${s?` · ${pc(c.spent,c.sal)}`:''}`,{k:X.ink2}],[5,`모은 돈 ${won(c.kept)}${s?` · ${pc(c.kept,c.sal)}`:''}`,{k:c.kept<0?X.red:X.ac,b:1,...RT}]]},{h:22,c:[[5,`저축·원금 ${won(c.save)} + 남은 돈 ${won(c.left)}`,{k:X.sub,s:9,...RT}]]}];
+  const s=c.in>0&&c.spent>=0&&c.kept>=0,l=[{h:36,c:[[0,N[w],{b:1,s:15}],[5,c.sal,{b:1,s:12,n:NUM,...RT}],[4,'월급',{k:X.sub,...RT}]]},...c.bal?[{h:22,c:[[5,`+ ${next(m,11)}월 용돈 잔액 ${won(c.bal)}`,{k:X.sub,s:9,...RT}]]}]:[],{h:16,c:[[0,s?bars([c.spent,c.kept],c.in,X.mid,X.ac):'']],m:[[0,9]]},{h:26,c:[[0,`쓴 돈 ${won(c.spent)}${s?` · ${pc(c.spent,c.in)}`:''}`,{k:X.ink2}],[5,`모은 돈 ${won(c.kept)}${s?` · ${pc(c.kept,c.in)}`:''}`,{k:c.kept<0?X.red:X.ac,b:1,...RT}]]},{h:22,c:[[5,`저축·원금 ${won(c.save)} + 남은 돈 ${won(c.left)}`,{k:X.sub,s:9,...RT}]]}];
   for(const k in K){const it=r.items.filter(i=>i.k==k&&i.a);if(it.length)l.push({g:X.band,c:[[0,K[k],{k:X.ink2,b:1}],[5,sum(it,i=>i.a),{k:X.ink2,b:1,n:NUM,...RT}]]},...it.map(i=>{const t=typeOf(i),d=iso(i.d,m);return{u:1,c:[[0,i.n||'이름 없음'],[2,t=='out'?'':KT[t],{k:i.to?X.ac:X.sub,s:9,...RT}],[3,i.to?`→ ${nm(i.to)}${i.int?` (이자 ${won(spOf(i))})`:''}`:d?serial(d):'',{k:X.sub,s:9,n:DAY,a:'left'}],[5,i.a,{n:NUM,...RT}]]}}))}return l};
  half(...W.map(who));
 
@@ -68,9 +68,9 @@ function page(i,all){
  /* 달마다: 두 달부터 그래프도 그려요 */
  const ms=last.map((x,y)=>({x,t:SA[y],c:L0+y?SA[y]-tot(L0+y-1):'',on:done(x).length})),ok=ms.filter(o=>o.on),av=k=>Math.round(sum(ok,o=>T(o.x,k))/ok.length),charts=[];let r1=0;
  if(ms.length>1){r1=lay([[pad([head('쓴 돈과 모은 돈'),{h:220}]),2,11,s=>SLOT[s]],[pad([head('총자산'),{h:220}]),14,11,s=>SLOT[s]+12]])}
- const th=wide([{h:34,c:[[3,'월별 흐름',{b:1,s:13}]]},{h:26,u:1,c:[[3,'달',HD],...[[5,'월급'],[9,'쓴 돈'],[11,'모은 돈'],[17,'모은 비율'],[21,'총자산'],[23,'지난달보다']].map(([c,t])=>[c,t,{...HD,...RT}])]},
-  ...ms.map(({x,t,c,on})=>{const s=T(x,'sal'),n={n:NUM,...RT};return{u:1,c:[[3,`${x.y}년 ${x.m}월`,x==m?{b:1}:{}],...on?[[5,s,n],[9,T(x,'spent'),n],[11,T(x,'kept'),{...n,b:1,k:T(x,'kept')<0?X.red:X.ac}],[15,s>0?bars([Math.max(0,T(x,'kept'))],s,X.bar):''],[17,s>0?T(x,'kept')/s:'',{n:PCT,...RT}]]:[[5,no,{k:X.sub,...RT}]],[21,t,{...n,b:1}],[23,c===''?'':chg(c),c===''?{}:ck(c)]],m:[[15,2]]}}),
-  ...ok.length>1?[{h:36,c:[[3,'한 달 평균',{b:1,k:X.sub}],...[[5,'sal'],[9,'spent'],[11,'kept']].map(([c,k])=>[c,av(k),{n:NUM,b:1,k:X.ink2,...RT}]),[17,av('sal')>0?av('kept')/av('sal'):'',{n:PCT,k:X.ink2,...RT}]]}]:[]])+2;
+ const th=wide([{h:34,c:[[3,'월별 흐름',{b:1,s:13}]]},{h:26,u:1,c:[[3,'달',HD],...[[5,ms.some(o=>T(o.x,'bal'))?'월급 + 용돈 잔액':'월급'],[9,'쓴 돈'],[11,'모은 돈'],[17,'모은 비율'],[21,'총자산'],[23,'지난달보다']].map(([c,t])=>[c,t,{...HD,...RT}])]},
+  ...ms.map(({x,t,c,on})=>{const s=T(x,'in'),n={n:NUM,...RT};return{u:1,c:[[3,`${x.y}년 ${x.m}월`,x==m?{b:1}:{}],...on?[[5,s,n],[9,T(x,'spent'),n],[11,T(x,'kept'),{...n,b:1,k:T(x,'kept')<0?X.red:X.ac}],[15,s>0?bars([Math.max(0,T(x,'kept'))],s,X.bar):''],[17,s>0?T(x,'kept')/s:'',{n:PCT,...RT}]]:[[5,no,{k:X.sub,...RT}]],[21,t,{...n,b:1}],[23,c===''?'':chg(c),c===''?{}:ck(c)]],m:[[15,2]]}}),
+  ...ok.length>1?[{h:36,c:[[3,'한 달 평균',{b:1,k:X.sub}],...[[5,'in'],[9,'spent'],[11,'kept']].map(([c,k])=>[c,av(k),{n:NUM,b:1,k:X.ink2,...RT}]),[17,av('in')>0?av('kept')/av('in'):'',{n:PCT,k:X.ink2,...RT}]]}]:[]])+2;
  /* 그래프가 카드를 다 덮어요. 구글 시트가 그래프에 두르는 테두리가 카드 윤곽이 돼요. chartArea를 넣으면 구글 시트가 그래프를 그리지 않아요 */
  if(r1){const f=c=>[th,c,ms.length+1,1],text={color:X.sub,fontSize:11},opt={width:627,height:276,backgroundColor:X.card,titleTextStyle:{color:X.ink,fontSize:17,bold:true},legend:{position:'none'},hAxis:{textStyle:text}},axis={textStyle:text,gridlines:{color:X.line},baselineColor:X.seg};
   /* 총자산 선은 가장 적은 달과 많은 달 둘레만 보여줘요 */
