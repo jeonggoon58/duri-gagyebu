@@ -88,7 +88,7 @@ async function post(u,o){const a=new AbortController,t=setTimeout(()=>a.abort(),
  if(!j?.ok||!DOC.test(j.url))throw'code';return j}
 const calmly=()=>!document.hidden&&!dlg.open&&S.view!='pay'&&Date.now()-tried>6e5;
 /* 끝난 달 가운데 아직 안 적었거나 적은 뒤로 달라진 달을 적어요. now: 지금 달까지 바로 */
-async function run(now){const g=G;if(!g||busy||P.demo||S.lost||CL.wait||!now&&!calmly())return;
+async function run(now){const g=G;if(!g||busy||S.off||P.demo||S.lost||CL.wait||!now&&!calmly())return;
  /* 직접 누르면 시트에서 지운 달도 다시 적어요 */
  if(now&&L){busy=true;try{const j=await post(g.u,{});if(g!=G)return;if(Array.isArray(j.have))for(const k in g.s)if(!j.have.includes(k))delete g.s[k]}finally{busy=false}}
  const l=M.map((m,i)=>({i,m:m.m,k:id(m),h:i<L?mark(i):''})).filter(o=>o.i<L?g.s[o.k]!=o.h:now).map(o=>({...o,p:page(o.i)}));if(!l.length)return;busy=true;
