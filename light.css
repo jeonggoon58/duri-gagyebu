@@ -18,6 +18,7 @@
 :root[data-theme=light] body::before{background:var(--navy)}
 :root[data-theme=light] .page:not(.ask){background:linear-gradient(var(--navy) 0 0) top/100% calc(var(--st) + 24px) no-repeat}
 :root[data-theme=light] .page:not(.ask) .top{margin:0 -12px;padding:0 12px 0 22px;background:var(--navy)}:root[data-theme=light] .page:not(.ask) .top.st{padding-left:26px}
+:root[data-theme=light] :is(.page:has(.hero),.pay) .top{box-shadow:0 2px var(--navy)}
 /* 맨 위에서 아래로 당겼을 때 위에 생기는 틈도 네이비 */
 :root[data-theme=light] :is(.page:not(.ask),.pay){box-shadow:0 -60vh var(--navy)}
 /* 큰 숫자가 없는 화면은 제목 아래를 둥글게 */
