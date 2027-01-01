@@ -1,0 +1,46 @@
+/* 둘이가계부: 화이트 모드(화이트 + 네이비). 설정에서 화이트를 골랐을 때만 바뀌고, 다크 모드는 그대로예요 */
+:root[data-theme=light]{color-scheme:light;--navy:#14264f;
+ --bg:#f1f3f7;--card:#fff;--ink:#131a2a;--ink2:#465068;--sub:#5f6982;--soft:#edf0f5;--fill:#1a3068;--on:#fff;--ac:#1f3f8c;--tint:#e3e9f5;--sheet:#fff;--pay:#f1f3f7;--mute:#8d97ad;--red:#c93a31;--seg:#c5ccd9}
+/* 네이비 바탕에 놓이는 것은 글자가 희어요 */
+:root[data-theme=light] :is(#title,#toast){--bg:var(--navy);--card:var(--navy);--ink:#fff;--ink2:#cdd6ea;--sub:#a7b3d0;--soft:rgb(255 255 255/.13);--fill:#fff;--on:#14264f;--ac:#fff;--tint:rgb(255 255 255/.15);--mute:#8696bf;--red:#ffb3a7;--seg:rgb(255 255 255/.24);color:var(--ink)}
+:root[data-theme=light] #title{background:var(--navy)}:root[data-theme=light] #title img{content:url(icons/navy-192.png)}
+:root[data-theme=light] #toast{background:#22345f}:root[data-theme=light] #toast button{color:#b7c8f7}
+:root[data-theme=light] .ic{color:#223c7c}:root[data-theme=light] .ic.p{color:var(--ink2)}
+:root[data-theme=light] .bars i{background:#8fa1cb}:root[data-theme=light] .bars .f i{background:#d5dcea}:root[data-theme=light] .bars .on i{background:var(--fill)}
+:root[data-theme=light] .seg,:root[data-theme=light] .page .seg{background:#e4e8f0}:root[data-theme=light] .seg [aria-pressed=true]{background:#fff content-box;color:var(--ac)}
+:root[data-theme=light] .fd .seg{background:#dde3ee}:root[data-theme=light] .fd select{background:#fff}
+:root[data-theme=light] :is(.nw .nm,.grp .nw:has(small)){border-color:#dde2ec}:root[data-theme=light] .nw .nm:focus{border-color:var(--fill)}
+:root[data-theme=light] .ol .drag{background:#fff;box-shadow:0 0 0 8px #fff,0 12px 30px 4px rgb(20 38 79/.22)}
+:root[data-theme=light] dialog::backdrop{background:rgb(12 22 48/.5)}
+@media(max-width:999px){
+/* 폰: 맨 위 제목과 큰 숫자는 네이비, 그 아래는 화이트. 아이폰 시계 글자는 늘 흰색이라 맨 위는 네이비여야 보여요 */
+:root[data-theme=light] :is(.top,.hero,.say,.ask){--card:var(--navy);--ink:#fff;--ink2:#cdd6ea;--sub:#a7b3d0;--soft:rgb(255 255 255/.13);--fill:#fff;--on:#14264f;--ac:#fff;--tint:rgb(255 255 255/.18);--mute:#8696bf;--red:#ffb3a7;--seg:rgb(255 255 255/.24);color:var(--ink)}
+:root[data-theme=light] body::before{background:var(--navy)}
+:root[data-theme=light] .page:not(.ask){background:linear-gradient(var(--navy) 0 0) top/100% calc(var(--st) + 24px) no-repeat}
+:root[data-theme=light] .page:not(.ask) .top{margin:0 -12px;padding:0 12px 0 22px;background:var(--navy)}:root[data-theme=light] .page:not(.ask) .top.st{padding-left:26px}
+/* 맨 위에서 아래로 당겼을 때 위에 생기는 틈도 네이비 */
+:root[data-theme=light] :is(.page:not(.ask),.pay){box-shadow:0 -60vh var(--navy)}
+/* 큰 숫자가 없는 화면은 제목 아래를 둥글게 */
+:root[data-theme=light] .page:not(.ask,:has(.hero)) .top{margin-bottom:4px;padding-bottom:16px;border-radius:0 0 28px 28px;min-height:60px}
+:root[data-theme=light] .pay{background:linear-gradient(var(--navy) 0 0) top/100% calc(var(--st) + 52px) no-repeat}
+:root[data-theme=light] .hero .mon .k{background:#aebff0;opacity:.55}:root[data-theme=light] .hero .mon [aria-pressed=true] .k{background:#fff;opacity:1}
+:root[data-theme=light] .hero{margin:-12px -12px 4px;padding:14px 32px 24px;border-radius:0 0 28px 28px}
+:root[data-theme=light] .pay .say{margin:0 -12px 12px;padding:10px 22px 22px;border-radius:0 0 28px 28px;background:var(--navy)}
+:root[data-theme=light] .pay .top{background:var(--navy)}:root[data-theme=light] .top .seg,:root[data-theme=light] .page .top .seg{background:rgb(255 255 255/.12)}:root[data-theme=light] .top .seg [aria-pressed=true]{background:#fff content-box;color:#14264f}
+:root[data-theme=light] .ask{background:var(--navy)}:root[data-theme=light] .ask .ic{color:#fff}:root[data-theme=light] body[data-view=ask]{background:var(--navy)}
+:root[data-theme=light] nav{background:#fff;box-shadow:0 -1px 0 rgb(20 38 79/.07),0 -12px 28px rgb(20 38 79/.07)}:root[data-theme=light] nav [aria-current],:root[data-theme=light] nav [aria-current] svg{color:var(--ac)}
+}
+@media(min-width:1000px){
+/* PC: 왼쪽 메뉴만 네이비 */
+:root[data-theme=light]{scrollbar-color:#bac2d2 #f1f3f7}
+:root[data-theme=light] body{--line:rgb(20 38 79/.09);--hov:rgb(20 38 79/.045)}
+:root[data-theme=light] nav{--card:var(--navy);--ink:#fff;--ink2:#cdd6ea;--sub:#a7b3d0;--ac:#fff;--tint:rgb(255 255 255/.15);--mute:#8696bf;--hov:rgb(255 255 255/.07);color:var(--ink);background:var(--navy);box-shadow:none}
+:root[data-theme=light] nav [aria-current]{background:rgb(255 255 255/.14)}:root[data-theme=light] nav .seg{background:rgb(255 255 255/.12)}:root[data-theme=light] nav .seg [aria-pressed=true]{background:#fff content-box;color:#14264f}
+:root[data-theme=light] .ask{--soft:#e1e6ef}:root[data-theme=light] .ask .ic{color:var(--ac)}:root[data-theme=light] .qn i:not(.on){background:#d3dae7}
+:root[data-theme=light] .hd[aria-checked=false] i{color:var(--ink2);background:#d5dbe6}:root[data-theme=light] .mon{scrollbar-color:#c9d0dd transparent}:root[data-theme=light] .pill:hover i,:root[data-theme=light] .two button:not(.ok):hover,:root[data-theme=light] .grp .n:not(.ro):hover{background:#dfe5f0}
+:root[data-theme=light] .grp .row>.kn.on:hover{color:#14264f}:root[data-theme=light] :is(.go,.two .ok):hover{filter:brightness(1.25)}:root[data-theme=light] .as .go:hover{filter:none;background:#d5def0}:root[data-theme=light] :is(.wide,.add button,.tx[data-sheet="ext:new"]):hover{filter:brightness(.96)}
+/* 시작 화면과 창이 열렸을 때 오른쪽 스크롤 자리도 같은 색으로 */
+:root[data-theme=light]:has(#title){background:var(--navy);scrollbar-color:var(--navy) var(--navy)}
+:root[data-theme=light]:has(dialog[open]){background:#7f8594;scrollbar-color:#7f8594 #7f8594}
+:root[data-theme=light] dialog{box-shadow:0 24px 80px rgb(12 22 48/.3)}:root[data-theme=light] dialog::-webkit-scrollbar-thumb{background-color:#c3cad8}
+}

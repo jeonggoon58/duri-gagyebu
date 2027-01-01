@@ -25,7 +25,10 @@ nav [aria-current]{background:#1d1f22;color:var(--ink);font-weight:700}nav [aria
 .hero:has(>.hl){display:grid;grid-template-columns:minmax(21rem,5fr) 7fr;gap:56px;align-items:end}
 .hl{align-self:center}.hero p{font-size:.9375rem;line-height:1.5}.hero h1{font-size:2.875rem;line-height:1.2;margin:4px 0 8px;letter-spacing:-.03em;white-space:nowrap}
 .hero .mnav{justify-content:flex-start;gap:4px;margin:-6px 0 18px -14px}.mnav b{min-width:7.5rem}.mnav button{border-radius:12px}.mnav button:not(:disabled):hover{background:var(--hov);color:var(--ink)}
-.hero .go{margin-top:20px;max-width:22rem}.go{min-height:52px}
+.hero .go{margin-top:20px;max-width:22rem}
+/* 막대가 아직 없을 때는 단추를 오른쪽에 */
+.hero:not(:has(>.hl)):has(>.go){display:grid;grid-template-columns:minmax(0,1fr) 20rem;column-gap:40px}.hero:not(:has(>.hl)):has(>.go)>*{grid-column:1}.hero:not(:has(>.hl))>.go{grid-column:2;grid-row:1/span 4;align-self:center;margin:0}
+.go{min-height:52px}
 .hero .more{margin:14px 0 -8px;max-width:26rem}.more>*{min-height:44px}
 .mon{grid-auto-columns:calc((100% - (var(--c,6) - 1)*8px)/var(--c,6));gap:8px;margin:0;scrollbar-width:thin;scrollbar-color:#2c2f34 transparent}
 [data-view] .mon{padding-top:28px}[data-view] .mon span{height:150px;margin:0 auto 8px;width:100%;max-width:56px}[data-view] .mon i{height:calc(var(--h)*146px)}
@@ -48,7 +51,7 @@ button.li:hover,.la:hover{background:var(--hov)}button.li .cv{display:none}.tx[d
 /* 공과금과 구독은 두 줄로 나란히 */
 :is([data-view=bill],[data-view=subs]) .card:not(.hero){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}:is([data-view=bill],[data-view=subs]) .card:not(.hero)>:is(h2,.why,.wide){grid-column:1/-1}
 .cap{font-size:.875rem}.page>.cap{text-align:left;padding:0 8px;color:var(--sub)}
-[data-view=set] .rowx{display:none}label.li{min-height:64px}
+[data-view=set] .rowx:has([data-me]){display:none}.md{padding-top:8px;padding-bottom:8px}label.li{min-height:64px}
 
 /* 월급 정리: 이름, 구분, 날짜, 금액이 한 줄인 표 */
 .pay{max-width:74rem;margin:auto;padding:32px 40px 64px;min-height:0}.pay .top{padding:0 4px;justify-content:flex-start;gap:16px}.pay .top .seg{margin-left:auto}.pay .top .mnav{margin:0}.pay .top .mnav b{min-width:6.5rem}.pay .top .back{margin:0 -6px 0 -14px}
@@ -67,7 +70,7 @@ button.li:hover,.la:hover{background:var(--hov)}button.li .cv{display:none}.tx[d
 .qs{max-width:52rem}.qs:has(.qin){max-width:30rem}.qs .top{gap:0;justify-content:space-between}.qs .say{font-size:1.875rem;margin:28px 4px 20px}.qs{padding-bottom:0}.qs .foot{position:sticky;bottom:0;margin-top:0;padding:16px 0 28px;background:linear-gradient(transparent,var(--bg) 24px)}.qs .foot .go{margin-left:auto;max-width:18rem}.qs:has(.qin) .foot .go{max-width:none}.qin{padding:0 4px}
 
 /* 창은 가운데에 */
-dialog{margin:auto;max-width:30rem;max-height:min(86vh,52rem);border-radius:24px;scrollbar-width:auto;box-shadow:0 24px 80px rgb(0 0 0/.6)}dialog,dialog *{scrollbar-color:auto}dialog::-webkit-scrollbar{display:block;width:12px}dialog::-webkit-scrollbar-track{margin:20px 0}dialog::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:12px;background:#3a3d42 padding-box}.kk .seg button{flex:1 1 auto;padding:0 8px}
+dialog{margin:auto;max-width:30rem;max-height:min(86vh,52rem);border-radius:24px;scrollbar-width:auto;box-shadow:0 24px 80px rgb(0 0 0/.6)}dialog,dialog *{scrollbar-color:auto}dialog::-webkit-scrollbar{display:block;width:12px}dialog::-webkit-scrollbar-track{margin:20px 0}dialog::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:12px;background:#3a3d42 padding-box}.kk .seg button{flex:1 1 auto;padding:4px}
 dialog[open]{animation:pop2 .2s cubic-bezier(.2,.8,.2,1)}@keyframes pop2{from{transform:scale(.97);opacity:0}}
 .gr{display:none}.sh{padding:26px 28px 20px}.two{margin:12px -28px -20px;padding:8px 28px 22px}.two button{min-height:52px}.two button:not(.ok):hover{background:#2c2f34}
 button.row{border-radius:12px}button.row:not(.sw):hover{background:var(--hov);box-shadow:-10px 0 0 var(--hov),10px 0 0 var(--hov)}

@@ -259,6 +259,7 @@ subs(){const now=S.mi==L,l=ordered('subs',subsOf(S.mi).map((s,x)=>({...s,x:now?x
 set(){const b=P.bk?new Date(P.bk):0;return`<div class="page"><div class="top st"><button class="back" data-back aria-label="뒤로">${line('M10 3L2 12l8 9','',12,2.3)}</button><span class="ttl">설정</span></div>
  <section class="card" data-col="1"><h2>프로필</h2>${W.map(w=>`<label class="li">${face(w)}<span class="pf"><small>${w=='j'?'첫 번째 사람':'두 번째 사람'}</small><input data-name="${w}" value="${esc(N[w])}" maxlength="8" autocomplete="off" aria-label="${w=='j'?'첫':'두'} 번째 사람 이름" enterkeyhint="done"></span></label>`).join('')}
  <div class="rowx"><span>이 ${PC.on?'PC를':'폰을'} 쓰는 사람</span>${seg(W.map(w=>[w,N[w]]),P.me,'me')}</div></section>
+ <section class="card md" data-col="1"><div class="rowx"><b>화면 모드</b>${seg([['dark','다크'],['light','화이트']],MODE.v,'th')}</div></section>
  ${CL.card()}
  <section class="card" data-col="1"><h2>데이터</h2><p class="why">${CL.on?'적은 내용은 이 '+(PC.on?'PC와':'폰과')+' 보관함에 저장돼요. 그래도 가끔 백업해 주세요':'적은 내용은 이 '+PC.dev+'에 저절로 저장돼요. '+(PC.on?'인터넷 사용 기록':'홈 화면에서 앱')+'을 지우면 같이 지워지니 가끔 백업해 주세요'}</p><div class="more"><button data-sheet="bk">백업하기<b class="sm">${b?`${b.getMonth()+1}월 ${b.getDate()}일에 했어요`:'아직 안 했어요'}</b>${CV}</button><button data-sheet="im">백업 불러오기${CV}</button>${SX.row()}${SUBS.length?`<button data-sheet="cs">구독 모두 비우기${CV}</button>`:''}</div></section></div>`}};
 /* 정리 화면에서 금액을 고칠 때마다 바뀌는 글자 */
@@ -446,6 +447,7 @@ document.addEventListener('click',e=>{if(e.target==dlg){if(!down||down==dlg)out(
  else if(d.off){const a=AC.find(a=>a.id==d.off);if(a.off)delete a.off;else a.off=true;draw(1);const h=$(`[data-off="${a.id}"]`);if(h){h.setAttribute('aria-checked',!!a.off);h.offsetWidth;h.setAttribute('aria-checked',!a.off);h.focus({preventScroll:true})}toast(a.off?`${jo(a.n,'은','는')} 총자산에서 뺐어요`:`${jo(a.n,'을','를')} 총자산에 다시 넣었어요`)}
  else if(d.auto){ORD[d.auto]=[];sheet(kind)}
  else if(d.me){P.me=d.me;if(S.view=='pay')pay(d.me,S.pm);else draw(1)}
+ else if(d.th){MODE.set(d.th);draw(1)}
  else if(d.who&&PC.on)pay(d.who,S.pm);
  else if(d.who){S.who=d.who;ready();draw()}
  else if(d.seg){S.seg=d.seg;draw(1)}
